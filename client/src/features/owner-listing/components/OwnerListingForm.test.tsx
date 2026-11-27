@@ -368,6 +368,19 @@ describe('owner listing form', () => {
     expect(status).toBeEmptyDOMElement()
   })
 
+  it('titles each next step with a level 3 heading', async () => {
+    renderAt('/list-property/submitted')
+    await screen.findByRole('heading', { level: 2, name: 'Next steps' })
+
+    const titles = within(screen.getByRole('main')).getAllByRole('heading', { level: 3 })
+
+    expect(titles.map((title) => title.textContent)).toEqual([
+      'Information review',
+      'Agency contact',
+      'Video call with the agency',
+    ])
+  })
+
   it('lists the next steps in order after sending the request', async () => {
     serveVerification()
     serve('POST /api/listing-requests', () => json({ id: 18, status: 'PENDING' }, 201))

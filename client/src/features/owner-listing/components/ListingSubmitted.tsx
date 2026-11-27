@@ -72,7 +72,7 @@ function ListingSubmitted() {
                 <Icon className="size-5" />
               </span>
               <div>
-                <p className="font-body font-bold text-text-default">{title}</p>
+                <h3 className="font-body font-bold text-text-default">{title}</h3>
                 <p className="font-body text-text-muted">{text}</p>
               </div>
             </li>
