@@ -40,7 +40,7 @@ const json = (body: unknown, status: number) =>
     headers: { 'Content-Type': status < 400 ? 'application/json' : 'application/problem+json' },
   })
 
-type Answer = () => Response
+type Answer = () => Response | Promise<Response>
 const fetchMock = vi.fn<typeof fetch>()
 let answers: Record<string, Answer[]> = {}
 
@@ -339,6 +339,33 @@ describe('owner listing form', () => {
       phoneVerificationId: 42,
     })
     expect(body).not.toHaveProperty('floor')
+  })
+
+  // Screen readers only announce a status region that was on the page before its text changed
+  it('announces the sending in a status region that was already on the page', async () => {
+    let answer: (response: Response) => void = () => {}
+    serveVerification()
+    serve(
+      'POST /api/listing-requests',
+      () =>
+        new Promise<Response>((resolve) => {
+          answer = resolve
+        }),
+    )
+    renderAt('/list-property/form')
+    await screen.findByRole('heading', { name: 'Your details' })
+    const status = screen.getByRole('status')
+    expect(status).toBeEmptyDOMElement()
+
+    await fillOwnerDetails()
+    await fillPropertyDetails()
+    await verifyPhone()
+
+    await waitFor(() => expect(status).toHaveTextContent('Sending your request…'))
+    answer(json({}, 500))
+    await screen.findByText(SYSTEM_ERROR_MESSAGE)
+    expect(status).toBeInTheDocument()
+    expect(status).toBeEmptyDOMElement()
   })
 
   it('lists the next steps in order after sending the request', async () => {

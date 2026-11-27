@@ -144,6 +144,10 @@ function OwnerListingForm({ resumedCheck }: Props) {
     <div className="flex flex-col gap-6">
       <h1 className={pageHeading}>List my property</h1>
       <StepIndicator ref={progressRef} current={step} />
+      {/* Always mounted, so the change of text is announced. Empty, it takes no space */}
+      <p role="status" className={submitting ? 'font-body text-text-default' : 'sr-only'}>
+        {submitting ? 'Sending your request…' : null}
+      </p>
 
       {step === 'details' && (
         <OwnerDetailsStep
@@ -169,11 +173,7 @@ function OwnerListingForm({ resumedCheck }: Props) {
               <Alert variant="error">{notice}</Alert>
             </div>
           ) : null}
-          {submitting ? (
-            <p role="status" className="font-body text-text-default">
-              Sending your request…
-            </p>
-          ) : (
+          {submitting ? null : (
             <PhoneVerification
               key={verificationAttempt}
               purpose="LISTING_REQUEST"
