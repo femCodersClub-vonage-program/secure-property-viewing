@@ -56,7 +56,10 @@ function ListingSubmitted() {
         aria-labelledby="next-steps-title"
         className="flex flex-col gap-4 border-t border-border pt-6"
       >
-        <h2 id="next-steps-title" className="font-display text-2xl font-bold text-brand-dark">
+        <h2
+          id="next-steps-title"
+          className="font-display text-2xl font-bold text-balance text-brand-dark"
+        >
           Next steps
         </h2>
         <ol className="flex flex-col gap-4">
