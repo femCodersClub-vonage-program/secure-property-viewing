@@ -26,10 +26,7 @@ function OwnerDetailsStep({ data, errors, onChange, onContinue }: Props) {
         className="flex flex-col gap-6"
       >
         <div>
-          <h2
-            id="owner-details-title"
-            className="font-display text-2xl font-bold text-brand-secondary"
-          >
+          <h2 id="owner-details-title" className="font-display text-2xl font-bold text-brand-dark">
             Your details
           </h2>
           <p className="mt-1 font-body text-text-muted">

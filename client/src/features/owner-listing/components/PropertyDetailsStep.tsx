@@ -55,7 +55,7 @@ function PropertyDetailsStep({ data, errors, onChange, onBack, onContinue }: Pro
         <div>
           <h2
             id="property-details-title"
-            className="font-display text-2xl font-bold text-brand-secondary"
+            className="font-display text-2xl font-bold text-brand-dark"
           >
             Property details
           </h2>
