@@ -77,9 +77,9 @@ function type(label: string, value: string) {
   fireEvent.change(screen.getByRole('textbox', { name: label }), { target: { value } })
 }
 
-async function fillOwnerDetails(phone = '612 987 654') {
+async function fillOwnerDetails(phone = '612 987 654', name = 'Ana Torres') {
   await screen.findByRole('heading', { name: 'Your details' })
-  type('Full name', 'Ana Torres')
+  type('Full name', name)
   type('Phone number', phone)
   fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
 }
@@ -233,6 +233,19 @@ describe('owner listing form', () => {
     expect(screen.getByRole('button', { name: 'Rent' })).toHaveAttribute('aria-pressed', 'false')
   })
 
+  it('marks only Studio as pressed when the owner chooses it', async () => {
+    renderAt('/list-property/form')
+    await fillOwnerDetails()
+    await screen.findByRole('heading', { name: 'Property details' })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Studio' }))
+
+    expect(screen.getByRole('button', { name: 'Studio' })).toHaveAttribute('aria-pressed', 'true')
+    for (const name of ['Apartment', 'House']) {
+      expect(screen.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'false')
+    }
+  })
+
   it('keeps what was entered when the owner goes back and forward', async () => {
     renderAt('/list-property/form')
     await fillOwnerDetails()
@@ -286,6 +299,46 @@ describe('owner listing form', () => {
       main.getByRole('link', { name: 'Back to the home page' }),
     ])
     expect(main.getByRole('link')).toHaveAttribute('href', '/')
+  })
+
+  // The second demo listing request of R__seed_02_activity.sql, which has no floor
+  it('sends a house for sale without a floor key when the floor is left empty', async () => {
+    serveVerification()
+    serve('POST /api/listing-requests', () => json({ id: 18, status: 'PENDING' }, 201))
+    renderAt('/list-property/form')
+    await fillOwnerDetails('+447700900202', 'Javier Martín')
+    await screen.findByRole('heading', { name: 'Property details' })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sale' }))
+    fireEvent.click(screen.getByRole('button', { name: 'House' }))
+    expect(screen.getByRole('textbox', { name: 'Price (€)' })).toBeInTheDocument()
+    type('Title', 'Family house in Sant Gervasi')
+    type('Description', 'A four-bedroom house with a small garden and a garage, close to schools.')
+    type('Neighborhood', 'Sant Gervasi')
+    type('Address', 'Fictional owner address 02, Barcelona')
+    type('Price (€)', '640000')
+    type('Size (m²)', '160')
+    type('Bedrooms', '4')
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    await verifyPhone()
+    await screen.findByRole('heading', { level: 1, name: 'Your request has been sent' })
+
+    const body = bodyOf(callsTo('POST /api/listing-requests')[0])
+    expect(body).toEqual({
+      ownerName: 'Javier Martín',
+      ownerPhone: '+447700900202',
+      title: 'Family house in Sant Gervasi',
+      description: 'A four-bedroom house with a small garden and a garage, close to schools.',
+      propertyType: 'HOUSE',
+      operation: 'SALE',
+      area: 'Sant Gervasi',
+      address: 'Fictional owner address 02, Barcelona',
+      priceEuros: 640000,
+      bedrooms: 4,
+      sizeM2: 160,
+      phoneVerificationId: 42,
+    })
+    expect(body).not.toHaveProperty('floor')
   })
 
   it('lists the next steps in order after sending the request', async () => {
