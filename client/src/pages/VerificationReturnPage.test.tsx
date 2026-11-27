@@ -242,6 +242,27 @@ describe('coming back from the silent check', () => {
     expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull()
   })
 
+  it('never reopens the listing form from an incomplete saved one', async () => {
+    sessionStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        verificationId: 42,
+        purpose: 'LISTING_REQUEST',
+        phone: '+34600000000',
+        resendAvailableAt: '2026-11-17T09:00:32+01:00',
+        form: { ownerName: 'Ana Torres', ownerPhone: '+34600000000' },
+      }),
+    )
+
+    renderAt('/verification/return#request_id=c11236f4&code=si9sfG')
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: "We couldn't find your verification" }),
+    ).toBeInTheDocument()
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull()
+  })
+
   it('asks for the SMS code when the fragment brings a request id without its code', async () => {
     saveCheck()
     serveCalendar()
