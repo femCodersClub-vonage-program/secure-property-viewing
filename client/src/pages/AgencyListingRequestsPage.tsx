@@ -1,6 +1,6 @@
 import { ListingRequests } from '../features/agency-dashboard'
 
-// D2: sample data until the endpoints of #57 are in dev
+// D2: listing requests, from GET /api/agency/listing-requests
 function AgencyListingRequestsPage() {
   return (
     <>

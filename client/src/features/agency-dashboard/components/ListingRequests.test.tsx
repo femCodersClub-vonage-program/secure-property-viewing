@@ -6,8 +6,8 @@ import { getListingRequests } from '../api'
 import type { ListingRequestSummary } from '../types'
 import ListingRequests from './ListingRequests'
 
-// Until #57 is in dev the screen reads the sample module, so each test decides its answers
-vi.mock('../api', async (importOriginal) => ({ 
+// Real api.ts except the server calls, so each test decides what the server answers
+vi.mock('../api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../api')>()),
   getListingRequests: vi.fn(),
 }))

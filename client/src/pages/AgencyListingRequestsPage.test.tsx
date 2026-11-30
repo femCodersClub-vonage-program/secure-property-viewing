@@ -62,7 +62,7 @@ describe('listing request screens in the app', () => {
   // Through the real routes, so the test fails if D2 or D3 stop being plugged into the app
   it('opens a request from the list, approves it and finds it in the Approved tab', async () => {
     vi.stubGlobal('fetch', signedInFetch())
-        // A tiny fake server: approving changes the status that the next calls return
+    // A tiny fake server: approving changes the status that the next calls return
     let status: ListingRequestDetails['status'] = 'PENDING'
     vi.mocked(getListingRequests).mockImplementation(async (tab) =>
       // The list of each tab only has the request when it has that status

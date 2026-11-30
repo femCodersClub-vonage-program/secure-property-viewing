@@ -1,7 +1,7 @@
 import { useParams } from 'react-router'
 import { ListingRequestNotFound, RequestDetails } from '../features/agency-dashboard'
 
-// D3: sample data until the endpoints of #57 are in dev
+// D3: one listing request, from GET /api/agency/listing-requests/{id}
 function AgencyListingRequestPage() {
   const { id } = useParams()
   const requestId = Number(id)

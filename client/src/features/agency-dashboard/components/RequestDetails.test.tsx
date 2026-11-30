@@ -2,16 +2,12 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, SYSTEM_ERROR_MESSAGE } from '../../../lib/http'
-import {
-  approveListingRequest,
-  getListingRequest,
-  rejectListingRequest,
-} from '../api'
+import { approveListingRequest, getListingRequest, rejectListingRequest } from '../api'
 import type { ListingRequestDetails } from '../types'
 import RequestDetails from './RequestDetails'
 
-// Until #57 is in dev the screen reads the sample module, so each test decides its answers
-vi.mock('../api', async(importOriginal) => ({
+// Real api.ts except the server calls, so each test decides what the server answers
+vi.mock('../api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../api')>()),
   getListingRequest: vi.fn(),
   approveListingRequest: vi.fn(),

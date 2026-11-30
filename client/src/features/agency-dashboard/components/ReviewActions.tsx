@@ -7,9 +7,9 @@ import {
   isInvalidReason,
   isSignedOut,
   REJECTION_REASON_MAX_LENGTH,
+  approveListingRequest,
+  rejectListingRequest,
 } from '../api'
-// Sample data until the endpoints of #57 are in dev: then this import becomes '../api'
-import { approveListingRequest, rejectListingRequest } from '../api'
 import type { ListingRequestStatus } from '../types'
 
 type ReviewedStatus = Exclude<ListingRequestStatus, 'PENDING'>
