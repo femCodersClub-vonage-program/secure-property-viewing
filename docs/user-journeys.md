@@ -45,10 +45,10 @@ Every agency screen needs a signed-in agent; a signed-out agent goes to the sign
 
 ## Build status
 
-What works in `dev` on November 24, 2026. Each spec in `specs/` describes the full feature; this table says how much of it is built.
+What works in `dev` on November 26, 2026. Each spec in `specs/` describes the full feature; this table says how much of it is built.
 
 | Journey | Built | Not built yet |
 | :---- | :---- | :---- |
-| A · Visitor | Screens 1 to 7: catalog with map, details, calendar, phone verification by SMS code, confirmation and video visit. Silent Authentication, off until `SILENT_AUTH_ENABLED=true`. The post-visit call's server and its alerts on the dashboard, off until `VOICE_CALLS_ENABLED=true` | Silent Authentication with a real number, still to be tested. Real post-visit calls, which wait for the Spanish Vonage number. The confirmation SMS (#87) |
+| A · Visitor | Screens 1 to 7: catalog with map, details, calendar, phone verification, confirmation and video visit. The confirmation SMS (#87). Silent Authentication, on in Railway with the SMS code as its fallback; the demo shows the silent check with a `+990` number in Vonage's test environment. The post-visit call and its alerts on the dashboard, tested with a real call | The rear camera for the agency in the video visit (#121) |
 | B · Property owner | The server receives listing requests (`POST /api/listing-requests`) | Screens 1 to 5 (#29). Step 6, the video call with the agency, has no spec yet |
-| Agency dashboard | Sign-in, screen 1 (the dashboard), screens 2 and 3 (listing requests and their details, with sample data until their server is in `dev`) and screen 4 (the visits calendar) | The server of screens 2 and 3 (#57). Screen 5 (#119), whose server is built |
+| Agency dashboard | Sign-in, screen 1 (the dashboard) and screen 4 (the visits calendar). The server of screens 2 and 3: listing, viewing, approving and rejecting requests (#57) | Screens 2 and 3 (#58). Screen 5 (#119), whose server is built |
