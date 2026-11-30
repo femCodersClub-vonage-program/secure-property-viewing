@@ -6,12 +6,13 @@ import {
   approveListingRequest,
   getListingRequest,
   rejectListingRequest,
-} from '../listingRequestDetailsSample'
+} from '../api'
 import type { ListingRequestDetails } from '../types'
 import RequestDetails from './RequestDetails'
 
 // Until #57 is in dev the screen reads the sample module, so each test decides its answers
-vi.mock('../listingRequestDetailsSample', () => ({
+vi.mock('../api', async(importOriginal) => ({
+  ...(await importOriginal<typeof import('../api')>()),
   getListingRequest: vi.fn(),
   approveListingRequest: vi.fn(),
   rejectListingRequest: vi.fn(),

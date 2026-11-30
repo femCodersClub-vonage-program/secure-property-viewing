@@ -2,12 +2,15 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, SYSTEM_ERROR_MESSAGE } from '../../../lib/http'
-import { getListingRequests } from '../listingRequestsSample'
+import { getListingRequests } from '../api'
 import type { ListingRequestSummary } from '../types'
 import ListingRequests from './ListingRequests'
 
 // Until #57 is in dev the screen reads the sample module, so each test decides its answers
-vi.mock('../listingRequestsSample', () => ({ getListingRequests: vi.fn() }))
+vi.mock('../api', async (importOriginal) => ({ 
+  ...(await importOriginal<typeof import('../api')>()),
+  getListingRequests: vi.fn(),
+}))
 const getListingRequestsMock = vi.mocked(getListingRequests)
 
 // specs/agency-dashboard.md, "API": one item of GET /api/agency/listing-requests
