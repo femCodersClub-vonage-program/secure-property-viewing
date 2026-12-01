@@ -29,7 +29,7 @@ function AgencyVideoRoomPage() {
   }
 
   return (
-    <main className="mx-auto flex max-w-6xl flex-col px-4 py-8">
+    <main className="mx-auto flex max-w-6xl flex-col px-4 py-3 lg:py-8">
       <title>Video visit · Peephole</title>
       <VideoRoom loadAccess={loadAccess} />
     </main>

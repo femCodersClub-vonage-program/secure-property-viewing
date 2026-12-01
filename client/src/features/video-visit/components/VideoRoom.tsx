@@ -14,7 +14,7 @@ const NO_CALL: ReadonlySet<CallStatus['kind']> = new Set([
   'error',
 ])
 const CALL_ENDED: ReadonlySet<CallStatus['kind']> = new Set(['hung-up', 'time-over'])
-const sectionClasses = 'flex flex-col gap-6'
+const sectionClasses = 'flex flex-col gap-3 lg:gap-6'
 const endedSectionClasses = 'flex flex-col items-center gap-6 py-12 text-center'
 
 const headingClasses =
