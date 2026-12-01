@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { VideoToken } from './types'
 import { joinVideoCall, type VideoCallEvents } from './videoClient'
 
@@ -15,7 +15,7 @@ const sdk = vi.hoisted(() => {
       sessionListeners.set(name, listener)
     }),
     connect: { promise: vi.fn(async () => session) },
-    publish: vi.fn(),
+    publish: vi.fn((_publisher: object, _callback: (error?: Error) => void) => {}),
     subscribe: vi.fn(() => subscriber),
     unsubscribe: vi.fn(),
     disconnect: vi.fn(async () => {}),
@@ -26,6 +26,8 @@ const sdk = vi.hoisted(() => {
     }),
     publishAudio: vi.fn(),
     publishVideo: vi.fn(),
+    getVideoSource: vi.fn(() => ({ deviceId: 'rear-1' })),
+    setVideoSource: vi.fn(async (_deviceId: string) => {}),
   }
   return {
     sessionListeners,
@@ -66,7 +68,44 @@ const access: VideoToken = {
 }
 
 // A stream as the SDK sends it: the server put the role in the connection data
-const agencyStream = { streamId: 'stream-1', connection: { data: 'role=AGENCY' } }
+const agencyStream = { streamId: 'stream-1', hasAudio: true, connection: { data: 'role=AGENCY' } }
+
+// Stands in for the browser's InputDeviceInfo, which jsdom does not have
+class FakeCamera {
+  readonly kind = 'videoinput'
+  readonly deviceId: string
+  readonly facing: string
+
+  constructor(deviceId: string, facing: string) {
+    this.deviceId = deviceId
+    this.facing = facing
+  }
+
+  getCapabilities() {
+    return { facingMode: [this.facing] }
+  }
+}
+
+function stubCameras(...cameras: FakeCamera[]) {
+  vi.stubGlobal('InputDeviceInfo', FakeCamera)
+  vi.stubGlobal('navigator', { mediaDevices: { enumerateDevices: async () => cameras } })
+}
+
+const phoneCameras = [
+  new FakeCamera('front-1', 'user'),
+  new FakeCamera('rear-wide', 'environment'),
+  new FakeCamera('rear-1', 'environment'),
+]
+
+// Joins as `role` and plays the SDK saying that publishing worked
+async function joinAndPublish(role: VideoToken['role'], events = fakeEvents()) {
+  const call = await joinVideoCall({ ...access, role }, document.createElement('div'), events)
+  const [, onPublished] = sdk.session.publish.mock.calls[0]
+  onPublished()
+  // Lets the list of cameras arrive
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  return { call, events }
+}
 
 // Fails if nobody listens to that name: a misspelled event name would be caught here
 function fire(listeners: Map<string, Listener>, name: string, event: unknown = {}) {
@@ -86,8 +125,14 @@ function fakeEvents() {
     onReconnected: vi.fn(),
     onDisconnected: vi.fn(),
     onMediaFailed: vi.fn(),
+    onRemoteAudioChanged: vi.fn(),
+    onCameraSwitchAvailable: vi.fn(),
   } satisfies VideoCallEvents
 }
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -162,7 +207,11 @@ describe('joinVideoCall', () => {
     fire(sdk.sessionListeners, 'streamCreated', { stream: agencyStream })
     const stopShowing = call.showRemote('stream-1', tile)
 
-    expect(events.onRemoteJoined).toHaveBeenCalledWith({ id: 'stream-1', role: 'AGENCY' })
+    expect(events.onRemoteJoined).toHaveBeenCalledWith({
+      id: 'stream-1',
+      role: 'AGENCY',
+      muted: false,
+    })
     expect(sdk.session.subscribe).toHaveBeenCalledWith(
       agencyStream,
       tile,
@@ -233,4 +282,86 @@ it('does not report a failure when the camera and microphone start fine', async 
 
   // No error, so no warning on screen
   expect(events.onMediaFailed).not.toHaveBeenCalled()
+})
+
+describe('muted microphones', () => {
+  it('reports someone who joins already muted', async () => {
+    const events = fakeEvents()
+    await joinVideoCall(access, document.createElement('div'), events)
+
+    fire(sdk.sessionListeners, 'streamCreated', { stream: { ...agencyStream, hasAudio: false } })
+
+    expect(events.onRemoteJoined).toHaveBeenCalledWith(expect.objectContaining({ muted: true }))
+  })
+
+  it('reports when someone mutes or unmutes during the call', async () => {
+    const events = fakeEvents()
+    await joinVideoCall(access, document.createElement('div'), events)
+    const change = { stream: agencyStream, changedProperty: 'hasAudio' }
+
+    fire(sdk.sessionListeners, 'streamPropertyChanged', { ...change, newValue: false })
+    fire(sdk.sessionListeners, 'streamPropertyChanged', { ...change, newValue: true })
+
+    expect(events.onRemoteAudioChanged.mock.calls).toEqual([
+      ['stream-1', true],
+      ['stream-1', false],
+    ])
+  })
+
+  it('ignores other changes of a video', async () => {
+    const events = fakeEvents()
+    await joinVideoCall(access, document.createElement('div'), events)
+
+    fire(sdk.sessionListeners, 'streamPropertyChanged', {
+      stream: agencyStream,
+      changedProperty: 'hasVideo',
+      newValue: false,
+    })
+
+    expect(events.onRemoteAudioChanged).not.toHaveBeenCalled()
+  })
+})
+
+describe('camera switch', () => {
+  it('is offered to the agency on a phone with front and rear cameras', async () => {
+    stubCameras(...phoneCameras)
+
+    const { events } = await joinAndPublish('AGENCY')
+
+    expect(events.onCameraSwitchAvailable).toHaveBeenCalledOnce()
+  })
+
+  it('changes to the front camera and back to the rear one it started with', async () => {
+    stubCameras(...phoneCameras)
+    const { call } = await joinAndPublish('AGENCY')
+
+    await call.setFrontCamera(true)
+    await call.setFrontCamera(false)
+
+    expect(sdk.publisher.setVideoSource.mock.calls).toEqual([['front-1'], ['rear-1']])
+  })
+
+  it('is not offered with a single camera, such as on a laptop', async () => {
+    stubCameras(new FakeCamera('webcam', 'user'))
+
+    const { events } = await joinAndPublish('AGENCY')
+
+    expect(events.onCameraSwitchAvailable).not.toHaveBeenCalled()
+  })
+
+  it('is not offered when the browser does not say which way the cameras face', async () => {
+    vi.stubGlobal('InputDeviceInfo', undefined)
+
+    const { events } = await joinAndPublish('AGENCY')
+
+    expect(events.onCameraSwitchAvailable).not.toHaveBeenCalled()
+  })
+
+  it.each(['VISITOR', 'GUEST'] as const)('is not offered to the %s', async (role) => {
+    stubCameras(...phoneCameras)
+
+    const { events } = await joinAndPublish(role)
+
+    expect(events.onCameraSwitchAvailable).not.toHaveBeenCalled()
+  })
 })

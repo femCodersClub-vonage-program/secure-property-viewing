@@ -1,4 +1,4 @@
-import { Mic, MicOff, PhoneOff, Video, VideoOff } from 'lucide-react'
+import { Mic, MicOff, PhoneOff, SwitchCamera, Video, VideoOff } from 'lucide-react'
 import { Button } from '../../../components/ui'
 
 type Props = {
@@ -6,6 +6,9 @@ type Props = {
   cameraOn: boolean
   onToggleMicrophone: () => void
   onToggleCamera: () => void
+  canSwitchCamera: boolean
+  frontCameraOn: boolean
+  onToggleFrontCamera: () => void
   onHangUp: () => void
 }
 
@@ -14,6 +17,9 @@ function CallControls({
   cameraOn,
   onToggleMicrophone,
   onToggleCamera,
+  canSwitchCamera,
+  frontCameraOn,
+  onToggleFrontCamera,
   onHangUp,
 }: Props) {
   return (
@@ -33,6 +39,17 @@ function CallControls({
         {cameraOn ? <Video aria-hidden="true" /> : <VideoOff aria-hidden="true" />}
         Camera off
       </Button>
+      {canSwitchCamera && (
+        <Button
+          variant="secondary"
+          shape="pill"
+          aria-pressed={frontCameraOn}
+          onClick={onToggleFrontCamera}
+        >
+          <SwitchCamera aria-hidden="true" />
+          Front camera
+        </Button>
+      )}
       <Button variant="danger" shape="pill" onClick={onHangUp}>
         <PhoneOff aria-hidden="true" />
         Hang up

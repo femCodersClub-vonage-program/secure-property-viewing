@@ -42,6 +42,8 @@ In the room:
 - [ ] At `closesAt`, the client leaves the call and says the visit time is over
 - [ ] The videos form a grid: one column on a phone, two or three on a wider screen
 - [ ] The agency enters with the rear camera of the phone when there is one, without the mirror effect on their own screen. The visitor and the guests enter with the browser's default camera
+- [ ] On a device with a front and a rear camera, the agency can switch between them during the call, with a button that has an accessible name. Its own video is mirrored only with the front camera
+- [ ] Each video shows a muted microphone icon, with a text alternative, while that person is muted
 
 Security and data:
 
@@ -64,6 +66,8 @@ Accessibility:
 - The video call between the owner and the agency (journey B, step 6), and the owner joining a visit
 
 ## Decisions
+
+*Decided on 2026-12-01, after a test visit on Railway ([#133](https://github.com/femCodersClub-vonage-program/secure-property-viewing/issues/133)):* the agency can switch cameras, to greet the visitor with the front one before showing the property, and everyone sees who is muted.
 
 Agreed on 2026-11-15 in [#61](https://github.com/femCodersClub-vonage-program/secure-property-viewing/issues/61), and checked in the Vonage Documentation MCP Server. The client SDK calls are confirmed by the try-out in [#63](https://github.com/femCodersClub-vonage-program/secure-property-viewing/issues/63), and this spec is updated if it shows otherwise:
 
@@ -154,6 +158,8 @@ In code, the feature lives in a `videovisit/` package. It talks to Vonage throug
 
 - A7 as a page in `src/pages/`, with a `video-visit` feature that holds its `api.ts`, types and components, following `client/AGENTS.md`. Two routes in `routes.tsx`: `/visits/room` for the visitor and guests, which reads the token from the part of the URL after `#` and then removes it by replacing the history entry through React Router (`navigate` with `replace`), so the router's own copy of the URL loses it too, and `/agency/visits/:id/room` for agents
 - The page asks for its video token, then joins the session with `@vonage/client-sdk-video`: `OT.initSession(applicationId, sessionId)`, connects with the token and publishes the camera and microphone
+- The camera switch is only offered to the agency, when the browser reports a camera facing each way (`InputDeviceInfo.getCapabilities()`). It changes with `publisher.setVideoSource()`, keeping the ids of both cameras. The SDK documents no way to change `mirror` during a call, so the client flips its own tile with CSS
+- The muted icon follows `stream.hasAudio` and the session's `streamPropertyChanged` event
 - A grid of videos, each labeled from the role in its `stream.connection.data`, and a control bar with mute, camera and hang up as `<button>`s with accessible names. The state of each control is announced with `aria-pressed`
 - A status line for waiting, permissions denied, reconnecting, hung up and time over, in a live region so the change is announced
 - On A6, the visitor link is created once, right after the booking response, and kept in memory. If the page is reloaded, it shows a "Get a new link" button that warns the previous link will stop working. "Get a link to share" creates the guest link when it is pressed, not when the page loads, so a page nobody uses creates no links. After a reload, the same button gets a new one, and the one already shared keeps working. Each link has a copy button that falls back to selecting the text when the clipboard is not available
