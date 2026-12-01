@@ -30,7 +30,7 @@ Catalog (A2):
 - [ ] The visitor can filter by all, rent or sale, and the filter is kept in the URL so a filtered catalog can be shared
 - [ ] The filters and the number of properties found stay on screen while the visitor scrolls
 - [ ] It shows 8 properties, and "Show more" adds 8 more each time. The map always has them all
-- [ ] A map of Barcelona next to the list shows one pin per property with coordinates. Selecting a pin shows the title and price, with a link to the details
+- [ ] A map of Barcelona shows one pin per property with coordinates. Selecting a pin shows the title and price, with a link to the details. From `lg` up the map is next to the list. Below `lg`, a "List" and a "Map" button show one or the other, with the list by default, and the chosen view is kept when the filter changes
 - [ ] It shows a loading state, an empty state with a way to clear the filters, and an error state with a way to try again
 
 Property details (A3):
