@@ -14,8 +14,9 @@ const NO_CALL: ReadonlySet<CallStatus['kind']> = new Set([
   'error',
 ])
 const CALL_ENDED: ReadonlySet<CallStatus['kind']> = new Set(['hung-up', 'time-over'])
-const sectionClasses = 'flex flex-col gap-6'
-const endedSectionClasses = 'flex flex-col items-center gap-6 py-12 text-center'
+const sectionClasses = 'flex flex-col gap-3 lg:gap-6'
+// py-17 below lg makes up for the smaller page padding there
+const endedSectionClasses = 'flex flex-col items-center gap-6 py-17 text-center lg:py-12'
 
 const headingClasses =
   'flex items-center gap-3 font-display text-3xl font-bold text-balance text-brand-dark'
