@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, SYSTEM_ERROR_MESSAGE } from '../../../lib/http'
 import type { VideoToken } from '../types'
@@ -24,6 +24,7 @@ const call = {
   showRemote: vi.fn(() => () => {}),
   setMicrophone: vi.fn(),
   setCamera: vi.fn(),
+  setFrontCamera: vi.fn(async (_on: boolean) => {}),
   leave: vi.fn(),
 } satisfies VideoCall
 
@@ -71,8 +72,8 @@ describe('VideoRoom', () => {
     await joined()
 
     act(() => {
-      callEvents().onRemoteJoined({ id: 'stream-1', role: 'AGENCY' })
-      callEvents().onRemoteJoined({ id: 'stream-2', role: 'GUEST' })
+      callEvents().onRemoteJoined({ id: 'stream-1', role: 'AGENCY', muted: false })
+      callEvents().onRemoteJoined({ id: 'stream-2', role: 'GUEST', muted: false })
     })
 
     expect(screen.getByRole('figure', { name: 'You (Visitor)' })).toBeInTheDocument()
@@ -86,7 +87,7 @@ describe('VideoRoom', () => {
     renderRoom()
     await joined()
 
-    act(() => callEvents().onRemoteJoined({ id: 'stream-1', role: 'GUEST' }))
+    act(() => callEvents().onRemoteJoined({ id: 'stream-1', role: 'GUEST', muted: false }))
     act(() => callEvents().onRemoteLeft('stream-1'))
 
     expect(screen.queryByRole('figure', { name: 'Guest' })).not.toBeInTheDocument()
@@ -251,7 +252,7 @@ it('labels a video without a known role as Participant', async () => {
   renderRoom()
   await joined()
 
-  act(() => callEvents().onRemoteJoined({ id: 'stream-1', role: undefined }))
+  act(() => callEvents().onRemoteJoined({ id: 'stream-1', role: undefined, muted: false }))
 
   expect(screen.getByRole('figure', { name: 'Participant' })).toBeInTheDocument()
 })
@@ -282,4 +283,94 @@ it('keeps the permissions message when the same denial also fails to publish', a
   })
 
   expect(screen.getByRole('status')).toHaveTextContent(/allow them/i)
+})
+
+it('shows who is muted, and removes the mark when they unmute', async () => {
+  renderRoom()
+  await joined()
+  act(() => callEvents().onRemoteJoined({ id: 'stream-1', role: 'GUEST', muted: false }))
+  const guest = screen.getByRole('figure', { name: 'Guest' })
+  expect(within(guest).queryByText('Muted')).not.toBeInTheDocument()
+
+  act(() => callEvents().onRemoteAudioChanged('stream-1', true))
+  expect(within(guest).getByText('Muted')).toBeInTheDocument()
+
+  act(() => callEvents().onRemoteAudioChanged('stream-1', false))
+  expect(within(guest).queryByText('Muted')).not.toBeInTheDocument()
+})
+
+it('shows someone who joins already muted', async () => {
+  renderRoom()
+  await joined()
+
+  act(() => callEvents().onRemoteJoined({ id: 'stream-1', role: 'AGENCY', muted: true }))
+
+  const agency = screen.getByRole('figure', { name: 'Agency' })
+  expect(within(agency).getByText('Muted')).toBeInTheDocument()
+})
+
+it('marks our own video while our microphone is muted', async () => {
+  renderRoom()
+  await joined()
+  const own = screen.getByRole('figure', { name: 'You (Visitor)' })
+
+  fireEvent.click(screen.getByRole('button', { name: 'Mute' }))
+
+  expect(within(own).getByText('Muted')).toBeInTheDocument()
+})
+
+it('has no camera switch until the call says there are two cameras', async () => {
+  renderRoom()
+  await joined()
+
+  expect(screen.queryByRole('button', { name: 'Front camera' })).not.toBeInTheDocument()
+})
+
+it('switches to the front camera and back, and says so with aria-pressed', async () => {
+  renderRoom(() => Promise.resolve({ ...access, role: 'AGENCY' }))
+  await joined()
+  act(() => callEvents().onCameraSwitchAvailable())
+  const front = screen.getByRole('button', { name: 'Front camera' })
+  expect(front).toHaveAttribute('aria-pressed', 'false')
+
+  await act(async () => fireEvent.click(front))
+  expect(call.setFrontCamera).toHaveBeenLastCalledWith(true)
+  expect(front).toHaveAttribute('aria-pressed', 'true')
+
+  await act(async () => fireEvent.click(front))
+  expect(call.setFrontCamera).toHaveBeenLastCalledWith(false)
+  expect(front).toHaveAttribute('aria-pressed', 'false')
+})
+
+it('says the camera could not start when switching fails, and keeps the button as it was', async () => {
+  call.setFrontCamera.mockRejectedValueOnce(new Error('OT_SET_VIDEO_SOURCE_FAILURE'))
+  renderRoom(() => Promise.resolve({ ...access, role: 'AGENCY' }))
+  await joined()
+  act(() => callEvents().onCameraSwitchAvailable())
+  const front = screen.getByRole('button', { name: 'Front camera' })
+
+  await act(async () => fireEvent.click(front))
+
+  expect(screen.getByRole('status')).toHaveTextContent(/couldn't start/i)
+  expect(front).toHaveAttribute('aria-pressed', 'false')
+})
+
+it('mirrors our own video only while the front camera is on', async () => {
+  renderRoom(() => Promise.resolve({ ...access, role: 'AGENCY' }))
+  await joined()
+  act(() => {
+    callEvents().onRemoteJoined({ id: 'stream-1', role: 'VISITOR', muted: false })
+    callEvents().onCameraSwitchAvailable()
+  })
+  const front = screen.getByRole('button', { name: 'Front camera' })
+  // The mirror is purely visual, so the class is the only thing there is to check
+  const video = (name: string) => screen.getByRole('figure', { name }).firstElementChild
+  expect(video('You (Agency)')).not.toHaveClass('-scale-x-100')
+
+  await act(async () => fireEvent.click(front))
+  expect(video('You (Agency)')).toHaveClass('-scale-x-100')
+  expect(video('Visitor')).not.toHaveClass('-scale-x-100')
+
+  await act(async () => fireEvent.click(front))
+  expect(video('You (Agency)')).not.toHaveClass('-scale-x-100')
 })

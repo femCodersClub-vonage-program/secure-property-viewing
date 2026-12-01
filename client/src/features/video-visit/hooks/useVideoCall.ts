@@ -35,6 +35,10 @@ export function useVideoCall(loadAccess: () => Promise<VideoToken>) {
   const [remotes, setRemotes] = useState<RemoteVideo[]>([])
   const [microphoneOn, setMicrophoneOn] = useState(true)
   const [cameraOn, setCameraOn] = useState(true)
+  const [canSwitchCamera, setCanSwitchCamera] = useState(false)
+  const [frontCameraOn, setFrontCameraOn] = useState(false)
+  // A second tap while the camera is still changing is ignored
+  const switchingRef = useRef(false)
   const [ownRole, setOwnRole] = useState<VideoRole | undefined>(undefined)
 
   useEffect(() => {
@@ -63,6 +67,12 @@ export function useVideoCall(loadAccess: () => Promise<VideoToken>) {
             setRemotes((current) => current.filter((item) => item.id !== id))
           },
           onPermissionsDenied: () => setStatus({ kind: 'permissions-denied' }),
+          onRemoteAudioChanged: (id, muted) => {
+            setRemotes((current) =>
+              current.map((item) => (item.id === id ? { ...item, muted } : item)),
+            )
+          },
+          onCameraSwitchAvailable: () => setCanSwitchCamera(true),
           onReconnecting: () => setStatus({ kind: 'reconnecting' }),
           onReconnected: () => setStatus({ kind: 'in-call' }),
           onDisconnected: () => {
@@ -121,6 +131,22 @@ export function useVideoCall(loadAccess: () => Promise<VideoToken>) {
     setCameraOn(next)
   }
 
+  async function toggleFrontCamera() {
+    const call = callRef.current
+    if (call === undefined || switchingRef.current) {
+      return
+    }
+    switchingRef.current = true
+    try {
+      await call.setFrontCamera(!frontCameraOn)
+      setFrontCameraOn(!frontCameraOn)
+    } catch {
+      setStatus((current) => (hasEnded(current) ? current : { kind: 'media-failed' }))
+    } finally {
+      switchingRef.current = false
+    }
+  }
+
   function hangUp() {
     callRef.current?.leave()
     callRef.current = undefined
@@ -146,6 +172,9 @@ export function useVideoCall(loadAccess: () => Promise<VideoToken>) {
     cameraOn,
     toggleMicrophone,
     toggleCamera,
+    canSwitchCamera,
+    frontCameraOn,
+    toggleFrontCamera,
     hangUp,
     showRemote,
   }
