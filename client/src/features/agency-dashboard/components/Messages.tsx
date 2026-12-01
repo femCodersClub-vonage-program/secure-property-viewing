@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { Alert, Button, Card } from '../../../components/ui'
 import { errorMessage, getAgencyMessages, isSignedOut } from '../api'
+import { messageLabel } from '../messageLabels'
 import type { AgencyMessage } from '../types'
 import { madridDateTime } from '../visitTime'
 import DashboardHeading from './DashboardHeading'
 import DataTable, { type Column } from './DataTable'
 import FailedMessagesCard from './FailedMessagesCard'
-import { messageLabel } from '../messageLabels'
 import MessageRelatedTo from './MessageRelatedTo'
 import MessageStatusBadge from './MessageStatusBadge'
 import SectionHeading from './SectionHeading'
@@ -19,20 +19,27 @@ type Load =
   | { status: 'signed-out' }
 
 const columns: Column<AgencyMessage>[] = [
-  { header: 'Recipient', cell: (message) => message.recipientName },
+  {
+    header: 'Recipient',
+    // Visitors and owners write their names: only this text breaks long words, so one never pushes
+    // the table wider than a 320 px phone (WCAG 1.4.10), and labels and badges stay whole
+    cell: (message) => <span className="wrap-anywhere">{message.recipientName}</span>,
+  },
   { header: 'Message', cell: messageLabel },
   { header: 'Related to', cell: (message) => <MessageRelatedTo message={message} /> },
   {
-    // The list is ordered by this time, so it is the one the column shows. Aligned to the start,
-    // as every column of a table with even columns (docs/design-system.md → Tables)
+    // The list is ordered by this time, so it is the one the column shows. Right-aligned like the
+    // other values while the rows are stacked, and to the start from xl (docs/design-system.md → Tables)
     header: 'Updated',
     cell: (message) => (
-      <span className="flex flex-col items-end gap-0.5 md:items-start">
+      <span className="flex flex-col items-end gap-0.5 text-right tabular-nums xl:items-start xl:text-left">
         <time dateTime={message.updatedAt}>{madridDateTime(message.updatedAt)}</time>
-        {/* A scheduled message was last updated when it was created: say when it will be sent */}
+        {/* Not sent yet: say when it is due. After a temporary error the message goes back to
+            SCHEDULED until its next try (specs/messages.md), so this time can already be past */}
         {message.status === 'SCHEDULED' && (
           <span className="text-sm text-text-muted">
-            Sends <time dateTime={message.scheduledAt}>{madridDateTime(message.scheduledAt)}</time>
+            Scheduled for{' '}
+            <time dateTime={message.scheduledAt}>{madridDateTime(message.scheduledAt)}</time>
           </span>
         )}
       </span>
@@ -83,9 +90,7 @@ function Messages() {
     load.status === 'ready' ? load.messages.filter((message) => message.status === 'FAILED') : []
 
   return (
-    // wrap-anywhere: names come from visitors and owners, and one long word must never push
-    // the table wider than a 320 px phone (WCAG 1.4.10), as in D2
-    <div className="flex flex-col gap-7 wrap-anywhere">
+    <div className="flex flex-col gap-7">
       <DashboardHeading ref={headingRef}>Messages</DashboardHeading>
 
       {load.status === 'loading' && (
@@ -114,7 +119,7 @@ function Messages() {
             {load.messages.length > 0 ? (
               <DataTable
                 caption="All messages"
-                evenColumns
+                wide
                 columns={columns}
                 rows={load.messages}
                 getRowKey={(message) => message.id}
