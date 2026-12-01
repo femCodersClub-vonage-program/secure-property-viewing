@@ -16,25 +16,24 @@ type TileProps = {
 
 // Vonage puts the <video> inside the div. The label is real text, so everyone can read who is who
 function VideoTile({ label, videoRef, muted, mirrored = false }: TileProps) {
-  // A unique id per tile, so each figure is named by its own caption
-  const captionId = useId()
+  // A unique id per tile, so each figure is named by its own label
+  const labelId = useId()
 
   return (
-    // aria-labelledby makes the name explicit: not every screen reader takes it from figcaption
-    <figure aria-labelledby={captionId} className="flex flex-col gap-2">
+    // aria-labelledby points at the label alone, so the video keeps the same name when someone mutes
+    <figure aria-labelledby={labelId} className="flex flex-col gap-2">
       <div ref={videoRef} className={mirrored ? `${tileClasses} -scale-x-100` : tileClasses} />
-      <div className="flex items-center gap-2 text-text-light">
-        <figcaption id={captionId} className="font-body font-semibold">
+      <figcaption className="flex items-center gap-2 text-text-light">
+        <span id={labelId} className="font-body font-semibold">
           {label}
-        </figcaption>
-        {/* Outside the caption, so the video keeps the same name when someone mutes */}
+        </span>
         {muted && (
           <span className="flex">
             <MicOff aria-hidden="true" className="size-5" />
             <span className="sr-only">Muted</span>
           </span>
         )}
-      </div>
+      </figcaption>
     </figure>
   )
 }
