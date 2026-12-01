@@ -85,19 +85,23 @@ describe('Messages', () => {
     getAgencyMessagesMock.mockResolvedValue([failed, delivered])
     renderMessages()
 
-    const table = await screen.findByRole('table', { name: 'SMS messages' })
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'All messages' }),
+    ).toBeInTheDocument()
+    const table = screen.getByRole('table', { name: 'All messages' })
 
     const visitRow = within(table).getByRole('row', { name: /Laura Gómez/ })
-    expect(within(visitRow).getByText('Confirmation')).toBeInTheDocument()
+    expect(within(visitRow).getByText('Visit confirmation')).toBeInTheDocument()
     expect(within(visitRow).getByText('Visit 900002')).toBeInTheDocument()
     expect(within(visitRow).getByText('Saturday 7 November, 16:23')).toBeInTheDocument()
     expect(within(visitRow).getByText('Delivered')).toBeInTheDocument()
 
     const requestRow = within(table).getByRole('row', { name: /Ana Torres/ })
-    expect(within(requestRow).getByText('Status update')).toBeInTheDocument()
-    expect(
-      within(requestRow).getByRole('link', { name: 'Listing request 900004' }),
-    ).toHaveAttribute('href', '/agency/listing-requests/900004')
+    expect(within(requestRow).getByRole('link', { name: 'Request decision' })).toHaveAttribute(
+      'href',
+      '/agency/listing-requests/900004',
+    )
+    expect(within(requestRow).getByText('Listing request 900004')).toBeInTheDocument()
     expect(within(requestRow).getByText('Wednesday 11 November, 09:31')).toBeInTheDocument()
   })
 
@@ -105,7 +109,7 @@ describe('Messages', () => {
     getAgencyMessagesMock.mockResolvedValue([scheduled, failed, delivered])
     renderMessages()
 
-    const table = await screen.findByRole('table', { name: 'SMS messages' })
+    const table = await screen.findByRole('table', { name: 'All messages' })
     // The first row is the header
     const rows = within(table).getAllByRole('row')
     expect(rows[1]).toHaveTextContent('Marc Vidal')
@@ -117,17 +121,47 @@ describe('Messages', () => {
     getAgencyMessagesMock.mockResolvedValue([failed, delivered])
     renderMessages()
 
-    const table = await screen.findByRole('table', { name: 'SMS messages' })
+    const table = await screen.findByRole('table', { name: 'All messages' })
     const failedRow = within(table).getByRole('row', { name: /Ana Torres/ })
     expect(within(failedRow).getByText('Failed')).toBeInTheDocument()
     expect(within(table).getAllByText('Failed')).toHaveLength(1)
+  })
+
+  it('shows the failed messages first, in their own section, so the agency can call', async () => {
+    getAgencyMessagesMock.mockResolvedValue([scheduled, failed, delivered])
+    renderMessages()
+
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Failed messages' }),
+    ).toBeInTheDocument()
+    const failedTable = screen.getByRole('table', { name: 'Failed messages' })
+    // The header and one row: only the failed message
+    expect(within(failedTable).getAllByRole('row')).toHaveLength(2)
+    expect(within(failedTable).getByRole('row', { name: /Ana Torres/ })).toHaveTextContent(
+      'Wednesday 11 November, 09:31',
+    )
+
+    // It comes before the full list
+    const headings = screen.getAllByRole('heading', { level: 2 })
+    expect(headings.map((heading) => heading.textContent)).toEqual([
+      'Failed messages',
+      'All messages',
+    ])
+  })
+
+  it('has no failed section when every message reached the person', async () => {
+    getAgencyMessagesMock.mockResolvedValue([scheduled, delivered])
+    renderMessages()
+
+    expect(await screen.findByRole('table', { name: 'All messages' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Failed messages' })).not.toBeInTheDocument()
   })
 
   it('says when a scheduled message will be sent', async () => {
     getAgencyMessagesMock.mockResolvedValue([scheduled, delivered])
     renderMessages()
 
-    const table = await screen.findByRole('table', { name: 'SMS messages' })
+    const table = await screen.findByRole('table', { name: 'All messages' })
     const scheduledRow = within(table).getByRole('row', { name: /Marc Vidal/ })
     expect(scheduledRow).toHaveTextContent('Sends Friday 15 January, 10:00')
     expect(within(scheduledRow).getByText('Scheduled')).toBeInTheDocument()
@@ -155,7 +189,7 @@ describe('Messages', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
 
     expect(screen.getByRole('heading', { level: 1, name: 'Messages' })).toHaveFocus()
-    expect(await screen.findByRole('table', { name: 'SMS messages' })).toBeInTheDocument()
+    expect(await screen.findByRole('table', { name: 'All messages' })).toBeInTheDocument()
     expect(getAgencyMessagesMock).toHaveBeenCalledTimes(2)
   })
 

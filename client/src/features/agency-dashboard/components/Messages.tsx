@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
-import { Alert, Button, Card, Link } from '../../../components/ui'
+import { Alert, Button, Card } from '../../../components/ui'
 import { errorMessage, getAgencyMessages, isSignedOut } from '../api'
-import type { AgencyMessage, MessageType } from '../types'
+import type { AgencyMessage } from '../types'
 import { madridDateTime } from '../visitTime'
 import DashboardHeading from './DashboardHeading'
 import DataTable, { type Column } from './DataTable'
+import FailedMessagesCard from './FailedMessagesCard'
 import MessageStatusBadge from './MessageStatusBadge'
+import MessageSummary from './MessageSummary'
+import SectionHeading from './SectionHeading'
 import SignInRedirect from './SignInRedirect'
 
 type Load =
@@ -14,30 +17,9 @@ type Load =
   | { status: 'ready'; messages: AgencyMessage[] }
   | { status: 'signed-out' }
 
-// specs/messages.md: CONFIRMATION is the visit confirmation or "request received",
-// and STATUS_UPDATE tells the owner whether the request was approved or rejected
-const TYPE_LABEL: Record<MessageType, string> = {
-  CONFIRMATION: 'Confirmation',
-  REMINDER: 'Reminder',
-  STATUS_UPDATE: 'Status update',
-}
-
-// A request links to its details in D3. Visits have no details screen in the dashboard, so they are text
-function RelatedTo({ message }: { message: AgencyMessage }) {
-  if (message.listingRequestId !== null) {
-    return (
-      <Link to={`/agency/listing-requests/${message.listingRequestId}`}>
-        {`Listing request ${message.listingRequestId}`}
-      </Link>
-    )
-  }
-  return <span>{`Visit ${message.visitId}`}</span>
-}
-
 const columns: Column<AgencyMessage>[] = [
   { header: 'Recipient', cell: (message) => message.recipientName },
-  { header: 'Type', cell: (message) => TYPE_LABEL[message.type] },
-  { header: 'Related to', cell: (message) => <RelatedTo message={message} /> },
+  { header: 'Message', cell: (message) => <MessageSummary message={message} /> },
   {
     // The list is ordered by this time, so it is the one the column shows
     header: 'Updated',
@@ -94,40 +76,52 @@ function Messages() {
     headingRef.current?.focus()
   }
 
+  // Derived while rendering: the failed ones also stay in the full list, in their place
+  const failed =
+    load.status === 'ready' ? load.messages.filter((message) => message.status === 'FAILED') : []
+
   return (
     // wrap-anywhere: names come from visitors and owners, and one long word must never push
     // the table wider than a 320 px phone (WCAG 1.4.10), as in D2
     <div className="flex flex-col gap-7 wrap-anywhere">
       <DashboardHeading ref={headingRef}>Messages</DashboardHeading>
 
-      <Card>
-        {load.status === 'loading' && (
+      {load.status === 'loading' && (
+        <Card>
           <p role="status" className="text-text-muted">
             Loading messages…
           </p>
-        )}
+        </Card>
+      )}
 
-        {load.status === 'error' && (
-          <div className="flex flex-col items-start gap-4">
-            <Alert variant="error">{load.message}</Alert>
-            <Button variant="secondary" onClick={tryAgain}>
-              Try again
-            </Button>
-          </div>
-        )}
+      {load.status === 'error' && (
+        <Card className="flex flex-col items-start gap-4">
+          <Alert variant="error">{load.message}</Alert>
+          <Button variant="secondary" onClick={tryAgain}>
+            Try again
+          </Button>
+        </Card>
+      )}
 
-        {load.status === 'ready' &&
-          (load.messages.length > 0 ? (
-            <DataTable
-              caption="SMS messages"
-              columns={columns}
-              rows={load.messages}
-              getRowKey={(message) => message.id}
-            />
-          ) : (
-            <p className="text-text-muted">No messages yet</p>
-          ))}
-      </Card>
+      {load.status === 'ready' && (
+        <>
+          {failed.length > 0 && <FailedMessagesCard messages={failed} />}
+
+          <Card className="flex flex-col gap-4">
+            <SectionHeading>All messages</SectionHeading>
+            {load.messages.length > 0 ? (
+              <DataTable
+                caption="All messages"
+                columns={columns}
+                rows={load.messages}
+                getRowKey={(message) => message.id}
+              />
+            ) : (
+              <p className="text-text-muted">No messages yet</p>
+            )}
+          </Card>
+        </>
+      )}
     </div>
   )
 }
