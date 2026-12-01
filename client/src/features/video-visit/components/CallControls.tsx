@@ -17,8 +17,9 @@ function CallControls({
   onHangUp,
 }: Props) {
   return (
-    // flex-wrap keeps the three buttons usable at 320 px and at 200% zoom
-    <div className="flex flex-wrap justify-center gap-3">
+    // sticky keeps the buttons in reach on a phone; flex-wrap keeps them usable at 320 px.
+    // -mx-4 px-4 stretches the background over the page padding, so no video shows at the sides
+    <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap justify-center gap-3 bg-surface-page px-4 py-3">
       <Button
         variant="secondary"
         shape="pill"
