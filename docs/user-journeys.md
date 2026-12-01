@@ -45,7 +45,7 @@ Every agency screen needs a signed-in agent; a signed-out agent goes to the sign
 
 ## Build status
 
-What works in `dev` on December 1st, 2026. Each spec in `specs/` describes the full feature; this table says how much of it is built.
+What works in `dev` on December 1, 2026. Each spec in `specs/` describes the full feature; this table says how much of it is built.
 
 | Journey | Built | Not built yet |
 | :---- | :---- | :---- |

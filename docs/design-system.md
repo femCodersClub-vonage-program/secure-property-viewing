@@ -256,7 +256,7 @@ D2 and D5 are tables, and the next visits in D1 follow the same rules.
 
 - Header row in `text-sm`, bold, in `--color-text-muted`, with a bottom border in `--color-border`
 - Rows separated by a `--color-border` line, with no zebra stripes and no shadow on each row
-- Dates and amounts right-aligned with `tabular-nums`, except in a table with even columns (`evenColumns` in `DataTable`), such as D5. From `xl` its columns share the width equally and every column is aligned to the start, so the spacing is the same across the row
+  A rejected request is a decision, not an error, so it is neutral. A failed message is the only status that uses `--color-error`, so it stands out in the "All messages" table of D5, where its badge says "Failed".
 - The row links to its details through a real link on its main text, such as the property title in D2, not by making the whole row clickable
 - In D2 the status filters (pending, approved, rejected) use the design system tabs. The selected tab is kept in the address as `?status=`, so the browser's Back button from D3 returns to it
 - In D2 the property cell shows the title as the link and, under it, the operation and the price in `text-sm` and `--color-text-muted`, such as "Rent · 1200 €/month". Owners write their names and titles, so the screen breaks long words (`wrap-anywhere`) to fit 320 px
@@ -285,6 +285,13 @@ D1 shows the visits where the [post-visit call](../specs/post-visit-call.md) rec
 
 - A `Card` with an `h2` styled like "Next visits", and a `DataTable` with the visitor, the property, the visit time and when it was reported, both in Madrid time
 - Each row ends with a warning badge, "Asked for money before signing" with a TriangleAlert icon, so the alert never relies on color. The rows have no tint
+
+### Failed messages card
+
+D5 shows the messages that did not reach the person in a "Failed messages" card (`FailedMessagesCard`) at the top, above the full list, so the agency sees first who needs to be told another way. It is not shown when no message has failed, and the failed messages also stay in the full list, in their place.
+
+- A `Card` with an `h2` styled like "Next visits", a sentence saying that Peephole does not send them again and that the owner's phone is in the details of each listing request, and a `DataTable` (`wide`) with the recipient, the message, what it belongs to and when it failed, in Madrid time
+- The rows have no badge and no tint: every message in the card failed, and its heading says so in text
 
 ### Next visit card
 

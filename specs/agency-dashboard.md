@@ -55,6 +55,7 @@ Messages and notifications (D5):
 
 - [ ] It lists the messages sent and scheduled, with recipient, type, related visit or request, time and status
 - [ ] Failed messages stand out with text, not only with color
+- D5 shows the failed messages first, in their own section, and then every message, the last updated first. The failed ones also stay in that list. Each message is named by what it says, such as "Visit confirmation", "Visit reminder", "Request received" or "Request decision", and shows the visit or listing request it belongs to: a request links to its details (D3), and a visit is text, because the dashboard has no visit details screen. The time is the last update, and a scheduled message also says when it is due.
 
 All screens:
 
