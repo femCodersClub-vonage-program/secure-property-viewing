@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiError, SYSTEM_ERROR_MESSAGE } from '../../../lib/http'
 import { readOpensAt } from '../api'
+import { connectionLostMessage } from '../callStatus'
 import type { CallStatus, VideoRole, VideoToken } from '../types'
 import { joinVideoCall, type RemoteVideo, type VideoCall } from '../videoClient'
-
-const CONNECTION_LOST = 'The connection was lost. Reload the page to join again.'
 
 // Turns a failure into what the status line shows
 function statusFromError(error: unknown): CallStatus {
@@ -69,7 +68,9 @@ export function useVideoCall(loadAccess: () => Promise<VideoToken>) {
           onDisconnected: () => {
             // It also fires when we hang up ourselves: then the status is already right
             setStatus((current) =>
-              hasEnded(current) ? current : { kind: 'error', message: CONNECTION_LOST },
+              hasEnded(current)
+                ? current
+                : { kind: 'error', message: connectionLostMessage(access.role) },
             )
           },
           onMediaFailed: () => {

@@ -49,6 +49,14 @@ vi.mock('@vonage/client-sdk-video', () => ({
   default: { initSession: sdk.initSession, initPublisher: sdk.initPublisher },
 }))
 
+// What everyone publishes with, whatever their role
+const roomProperties = {
+  insertMode: 'append',
+  width: '100%',
+  height: '100%',
+  showControls: false,
+}
+
 const access: VideoToken = {
   applicationId: 'app-1',
   sessionId: 'session-1',
@@ -101,6 +109,41 @@ describe('joinVideoCall', () => {
       expect.any(Function),
     )
     expect(sdk.session.publish).toHaveBeenCalledWith(sdk.publisher, expect.any(Function))
+  })
+
+  it('publishes the agency with the rear camera and without the mirror effect', async () => {
+    await joinVideoCall({ ...access, role: 'AGENCY' }, document.createElement('div'), fakeEvents())
+
+    const [, properties] = sdk.initPublisher.mock.calls[0]
+    expect(properties).toEqual({ ...roomProperties, facingMode: 'environment', mirror: false })
+  })
+
+  it.each(['VISITOR', 'GUEST'] as const)(
+    'publishes the %s with the default camera and mirror',
+    async (role) => {
+      await joinVideoCall({ ...access, role }, document.createElement('div'), fakeEvents())
+
+      const [, properties] = sdk.initPublisher.mock.calls[0]
+      expect(properties).toEqual(roomProperties)
+    },
+  )
+
+  it('keeps the camera options of the agency out of the videos it receives', async () => {
+    const call = await joinVideoCall(
+      { ...access, role: 'AGENCY' },
+      document.createElement('div'),
+      fakeEvents(),
+    )
+    const tile = document.createElement('div')
+
+    fire(sdk.sessionListeners, 'streamCreated', { stream: agencyStream })
+    call.showRemote('stream-1', tile)
+
+    expect(sdk.session.subscribe).toHaveBeenCalledWith(
+      agencyStream,
+      tile,
+      expect.not.objectContaining({ mirror: false }),
+    )
   })
 
   it('listens before connecting, so no event is missed', async () => {

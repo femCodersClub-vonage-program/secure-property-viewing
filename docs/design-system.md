@@ -192,6 +192,10 @@ Two CSS utilities in `src/index.css`, with no JavaScript and no dependency, for 
 - Both only run with `prefers-reduced-motion: no-preference` and where the browser supports scroll-driven animations. Otherwise the content is shown still and complete
 - A parent with `overflow-hidden` breaks them, because they would follow it instead of the page. Use `overflow-clip`
 
+## Video room
+
+The call controls (`CallControls`) are under the videos and `sticky`: when they would be below the screen, they stay at its bottom, so the microphone, camera and hang up buttons are in reach without scrolling. They sit on a `--color-surface-page` bar as wide as the page column, padding included.
+
 ## Agency dashboard
 
 The agency dashboard (screens D1 to D5 in [`user-journeys.md`](user-journeys.md)) uses the same components as the rest of Peephole. On top of the common tokens it has its own colors, fonts and shadow, listed below and used only in `features/agency-dashboard`. This section only adds what the dashboard needs on top of the common rules.

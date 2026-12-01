@@ -44,6 +44,7 @@ Every video visit uses one routed session, because the visitor can share a link 
 In `client/`:
 
 - Only `features/video-visit/videoClient.ts` imports `@vonage/client-sdk-video`, and the tests mock that file. It joins with `initSession`, `connect` and the token, then publishes with `initPublisher`
+- Only the `AGENCY` role publishes with `facingMode: 'environment'`, which prefers the rear camera so the agency can show the property, and `mirror: false`, so it doesn't look reversed on the agency's own screen. The visitor and the guests keep the SDK defaults
 - The SDK is about 3 MB, so it is loaded with a dynamic `import()` when someone enters the room, not with the rest of the app
 - Each video is labeled from the role in its `stream.connection.data`, and `showControls: false` hides Vonage's own buttons and names, so the room uses its own accessible ones
 - The status line follows `accessDenied` on the publisher and the session's `sessionReconnecting`, `sessionReconnected` and `sessionDisconnected` events

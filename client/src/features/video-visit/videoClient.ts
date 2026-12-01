@@ -12,6 +12,12 @@ const VIDEO_PROPERTIES = {
   showControls: false,
 } as const satisfies OT.WidgetProperties
 
+// The agency shows the property: rear camera if there is one, and not mirrored on its own screen
+const AGENCY_CAMERA = {
+  facingMode: 'environment',
+  mirror: false,
+} as const satisfies OT.PublisherProperties
+
 /** Someone else in the call. `role` is undefined if their connection data has no known role. */
 export type RemoteVideo = {
   id: string
@@ -77,7 +83,9 @@ export async function joinVideoCall(
   }
 
   // The browser asks for camera and microphone here. If they're denied, the screen explains how to allow them
-  const publisher = Video.initPublisher(ownVideo, VIDEO_PROPERTIES, reportMediaFailure)
+  const publisherProperties =
+    access.role === 'AGENCY' ? { ...VIDEO_PROPERTIES, ...AGENCY_CAMERA } : VIDEO_PROPERTIES
+  const publisher = Video.initPublisher(ownVideo, publisherProperties, reportMediaFailure)
   publisher.on('accessDenied', events.onPermissionsDenied)
   session.publish(publisher, reportMediaFailure)
 

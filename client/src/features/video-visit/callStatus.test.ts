@@ -12,6 +12,25 @@ describe('statusMessage', () => {
     expect(statusMessage({ kind: 'permissions-denied' })).toMatch(/allow them/i)
   })
 
+  it.each(['permissions-denied', 'media-failed'] as const)(
+    'asks the visitor and the guests to open their room link again after %s',
+    (kind) => {
+      for (const role of ['VISITOR', 'GUEST'] as const) {
+        const message = statusMessage({ kind }, role)
+
+        expect(message).toContain('close this page and open your room link again')
+        expect(message).not.toMatch(/reload/i)
+      }
+    },
+  )
+
+  it.each(['permissions-denied', 'media-failed'] as const)(
+    'asks the agency to reload the page after %s',
+    (kind) => {
+      expect(statusMessage({ kind }, 'AGENCY')).toContain('reload the page')
+    },
+  )
+
   it('shows the message of an error as it is', () => {
     expect(statusMessage({ kind: 'error', message: 'Try again.' })).toBe('Try again.')
   })
