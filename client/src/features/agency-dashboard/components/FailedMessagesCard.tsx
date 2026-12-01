@@ -1,13 +1,15 @@
 import { Card } from '../../../components/ui'
+import { messageLabel } from '../messageLabels'
 import type { AgencyMessage } from '../types'
 import { madridDateTime } from '../visitTime'
 import DataTable, { type Column } from './DataTable'
-import MessageSummary from './MessageSummary'
+import MessageRelatedTo from './MessageRelatedTo'
 import SectionHeading from './SectionHeading'
 
 const columns: Column<AgencyMessage>[] = [
   { header: 'Recipient', cell: (message) => message.recipientName },
-  { header: 'Message', cell: (message) => <MessageSummary message={message} /> },
+  { header: 'Message', cell: messageLabel },
+  { header: 'Related to', cell: (message) => <MessageRelatedTo message={message} /> },
   {
     // A failed message never changes again (specs/messages.md), so its last update is when it failed
     header: 'Failed',

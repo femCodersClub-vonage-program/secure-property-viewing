@@ -6,8 +6,9 @@ import { madridDateTime } from '../visitTime'
 import DashboardHeading from './DashboardHeading'
 import DataTable, { type Column } from './DataTable'
 import FailedMessagesCard from './FailedMessagesCard'
+import { messageLabel } from '../messageLabels'
+import MessageRelatedTo from './MessageRelatedTo'
 import MessageStatusBadge from './MessageStatusBadge'
-import MessageSummary from './MessageSummary'
 import SectionHeading from './SectionHeading'
 import SignInRedirect from './SignInRedirect'
 
@@ -19,7 +20,8 @@ type Load =
 
 const columns: Column<AgencyMessage>[] = [
   { header: 'Recipient', cell: (message) => message.recipientName },
-  { header: 'Message', cell: (message) => <MessageSummary message={message} /> },
+  { header: 'Message', cell: messageLabel },
+  { header: 'Related to', cell: (message) => <MessageRelatedTo message={message} /> },
   {
     // The list is ordered by this time, so it is the one the column shows
     header: 'Updated',

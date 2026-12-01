@@ -97,11 +97,10 @@ describe('Messages', () => {
     expect(within(visitRow).getByText('Delivered')).toBeInTheDocument()
 
     const requestRow = within(table).getByRole('row', { name: /Ana Torres/ })
-    expect(within(requestRow).getByRole('link', { name: 'Request decision' })).toHaveAttribute(
-      'href',
-      '/agency/listing-requests/900004',
-    )
-    expect(within(requestRow).getByText('Listing request 900004')).toBeInTheDocument()
+    expect(within(requestRow).getByText('Request decision')).toBeInTheDocument()
+    expect(
+      within(requestRow).getByRole('link', { name: 'Listing request 900004' }),
+    ).toHaveAttribute('href', '/agency/listing-requests/900004')
     expect(within(requestRow).getByText('Wednesday 11 November, 09:31')).toBeInTheDocument()
   })
 
