@@ -91,3 +91,22 @@ export type AgencyUser = {
   name: string
   role: AgencyRole
 }
+
+export type MessageType = 'CONFIRMATION' | 'REMINDER' | 'STATUS_UPDATE'
+
+export type MessageStatus = 'SCHEDULED' | 'SUBMITTED' | 'DELIVERED' | 'FAILED'
+
+/** A message belongs to a visit or to a listing request: one id is a number and the other one is null */
+export type MessageRelatedTo =
+  { visitId: number; listingRequestId: null } | { visitId: null; listingRequestId: number }
+
+/** One item of GET /api/agency/messages */
+export type AgencyMessage = {
+  id: number
+  type: MessageType
+  channel: 'SMS'
+  recipientName: string
+  scheduledAt: string
+  updatedAt: string
+  status: MessageStatus
+} & MessageRelatedTo

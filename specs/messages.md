@@ -27,7 +27,7 @@ Visitors and owners need to hear from Peephole after they leave the page: the co
 - [x] If Vonage cannot be reached or answers with a temporary error, the message stays `SCHEDULED` and is tried again on the next runs, up to 10 minutes after its `scheduledAt`. After that, or after a permanent error, it becomes `FAILED`
 - [x] A message that Vonage reports as `undeliverable` goes back to `SCHEDULED` and is tried again within its retry window
 - [x] Both webhooks answer `401` with the code `WEBHOOK_SIGNATURE_INVALID` and change nothing when the request has no valid Vonage signature
-- [ ] Failed messages appear in D5 as described in the [agency dashboard spec](agency-dashboard.md)
+- [x] Failed messages appear in D5 as described in the [agency dashboard spec](agency-dashboard.md)
 - [x] Local servers and tests never send real messages: sending is off unless `MESSAGES_SENDING_ENABLED=true`
 - [x] Phone numbers, message texts and webhook bodies never appear in logs. Logs use the message ID
 - [x] The server reaches Vonage only through an interface in `vonage/`, and the tests use a test double, so they never send real SMS or use credits

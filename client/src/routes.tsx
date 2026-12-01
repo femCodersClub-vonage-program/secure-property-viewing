@@ -9,6 +9,7 @@ import AgencyCalendarPage from './pages/AgencyCalendarPage'
 import AgencyDashboardPage from './pages/AgencyDashboardPage'
 import AgencyListingRequestPage from './pages/AgencyListingRequestPage'
 import AgencyListingRequestsPage from './pages/AgencyListingRequestsPage'
+import AgencyMessagesPage from './pages/AgencyMessagesPage'
 import AgencyPlaceholderPage from './pages/AgencyPlaceholderPage'
 import AgencySignInPage from './pages/AgencySignInPage'
 import AgencyVideoRoomPage from './pages/AgencyVideoRoomPage'
@@ -62,7 +63,7 @@ export const routes: RouteObject[] = [
           { path: 'listing-requests', element: <AgencyListingRequestsPage /> },
           { path: 'listing-requests/:id', element: <AgencyListingRequestPage /> },
           { path: 'calendar', element: <AgencyCalendarPage /> },
-          { path: 'messages', element: <AgencyPlaceholderPage title="Messages" /> },
+          { path: 'messages', element: <AgencyMessagesPage /> },
           { path: 'profile', element: <AgencyPlaceholderPage title="Profile" /> },
         ],
       },

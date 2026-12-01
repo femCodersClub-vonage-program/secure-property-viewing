@@ -306,6 +306,34 @@ describe('routes', () => {
     )
   })
 
+  it('lists the messages of the server at /agency/messages', async () => {
+    // specs/agency-dashboard.md, "API": the example of GET /api/agency/messages, verbatim
+    const messages = [
+      {
+        id: 7,
+        type: 'CONFIRMATION',
+        channel: 'SMS',
+        recipientName: '...',
+        visitId: 31,
+        listingRequestId: null,
+        scheduledAt: '2026-11-10T10:00:00+01:00',
+        updatedAt: '2026-11-10T10:00:05+01:00',
+        status: 'DELIVERED',
+      },
+    ]
+    const fetchMock = vi.fn<typeof fetch>(async (input) =>
+      String(input) === '/api/agency/session' ? json(agent) : json(messages),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    renderAt('/agency/messages')
+
+    const table = await screen.findByRole('table', { name: 'All messages' })
+    expect(within(table).getByRole('row', { name: /Visit 31/ })).toHaveTextContent(
+      'Tuesday 10 November, 10:00',
+    )
+    expect(fetchMock).toHaveBeenCalledWith('/api/agency/messages', expect.anything())
+  })
+
   it('shows the agency room outside the agency layout, so the call has the whole screen', async () => {
     const fetchMock = signedInFetch()
     vi.stubGlobal('fetch', fetchMock)
