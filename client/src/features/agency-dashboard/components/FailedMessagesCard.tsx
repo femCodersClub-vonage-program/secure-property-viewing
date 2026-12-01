@@ -13,7 +13,6 @@ const columns: Column<AgencyMessage>[] = [
   {
     // A failed message never changes again (specs/messages.md), so its last update is when it failed
     header: 'Failed',
-    align: 'end',
     cell: (message) => (
       <time dateTime={message.updatedAt}>{madridDateTime(message.updatedAt)}</time>
     ),
@@ -30,6 +29,7 @@ function FailedMessagesCard({ messages }: { messages: AgencyMessage[] }) {
       </p>
       <DataTable
         caption="Failed messages"
+        evenColumns
         columns={columns}
         rows={messages}
         getRowKey={(message) => message.id}

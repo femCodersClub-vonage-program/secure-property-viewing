@@ -23,11 +23,11 @@ const columns: Column<AgencyMessage>[] = [
   { header: 'Message', cell: messageLabel },
   { header: 'Related to', cell: (message) => <MessageRelatedTo message={message} /> },
   {
-    // The list is ordered by this time, so it is the one the column shows
+    // The list is ordered by this time, so it is the one the column shows. Aligned to the start,
+    // as every column of a table with even columns (docs/design-system.md → Tables)
     header: 'Updated',
-    align: 'end',
     cell: (message) => (
-      <span className="flex flex-col items-end gap-0.5">
+      <span className="flex flex-col items-end gap-0.5 md:items-start">
         <time dateTime={message.updatedAt}>{madridDateTime(message.updatedAt)}</time>
         {/* A scheduled message was last updated when it was created: say when it will be sent */}
         {message.status === 'SCHEDULED' && (
@@ -114,6 +114,7 @@ function Messages() {
             {load.messages.length > 0 ? (
               <DataTable
                 caption="All messages"
+                evenColumns
                 columns={columns}
                 rows={load.messages}
                 getRowKey={(message) => message.id}

@@ -256,7 +256,7 @@ D2 and D5 are tables, and the next visits in D1 follow the same rules.
 
 - Header row in `text-sm`, bold, in `--color-text-muted`, with a bottom border in `--color-border`
 - Rows separated by a `--color-border` line, with no zebra stripes and no shadow on each row
-- Dates and amounts right-aligned with `tabular-nums`
+- Dates and amounts right-aligned with `tabular-nums`, except in a table with even columns (`evenColumns` in `DataTable`), such as D5. From `xl` its columns share the width equally and every column is aligned to the start, so the spacing is the same across the row
 - The row links to its details through a real link on its main text, such as the property title in D2, not by making the whole row clickable
 - In D2 the status filters (pending, approved, rejected) use the design system tabs. The selected tab is kept in the address as `?status=`, so the browser's Back button from D3 returns to it
 - In D2 the property cell shows the title as the link and, under it, the operation and the price in `text-sm` and `--color-text-muted`, such as "Rent · 1200 €/month". Owners write their names and titles, so the screen breaks long words (`wrap-anywhere`) to fit 320 px

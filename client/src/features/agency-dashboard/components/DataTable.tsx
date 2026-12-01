@@ -13,6 +13,11 @@ type DataTableProps<Row> = {
   getRowKey: (row: Row) => string | number
   /** Row to tint as the most relevant one. Its cells must also say why in text */
   highlightedRowKey?: string | number
+  /**
+   * From xl, every column gets the same width, so the spacing is even across the row.
+   * Use it with every column aligned to the start
+   */
+  evenColumns?: boolean
 }
 
 function alignClass(align: Column<unknown>['align']) {
@@ -25,9 +30,11 @@ function DataTable<Row>({
   rows,
   getRowKey,
   highlightedRowKey,
+  evenColumns = false,
 }: DataTableProps<Row>) {
   return (
-    <table className="w-full text-left">
+    // Only from xl: below it the side navigation leaves little room, and the columns follow their content
+    <table className={`w-full text-left ${evenColumns ? 'xl:table-fixed' : ''}`}>
       <caption className="sr-only">{caption}</caption>
       <thead className="hidden md:table-header-group">
         <tr className="border-b border-border">

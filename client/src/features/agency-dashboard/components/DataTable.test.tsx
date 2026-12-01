@@ -26,4 +26,18 @@ describe('DataTable', () => {
     expect(within(table).getAllByRole('row')).toHaveLength(3)
     expect(within(table).getByRole('cell', { name: 'Visitor Laura' })).toBeInTheDocument()
   })
+
+  it('gives every column the same width from xl only when asked', () => {
+    type Item = { id: number; name: string }
+    const props = {
+      columns: [{ header: 'Name', cell: (item: Item) => item.name }],
+      rows: [{ id: 1, name: 'Ana Torres' }],
+      getRowKey: (item: Item) => item.id,
+    }
+    render(<DataTable<Item> caption="Even" evenColumns {...props} />)
+    render(<DataTable<Item> caption="By content" {...props} />)
+
+    expect(screen.getByRole('table', { name: 'Even' })).toHaveClass('xl:table-fixed')
+    expect(screen.getByRole('table', { name: 'By content' })).not.toHaveClass('xl:table-fixed')
+  })
 })
