@@ -47,6 +47,7 @@ function PropertyList({ properties }: { properties: PropertySummary[] }) {
           {hasMore && (
             <Button
               variant="secondary"
+              className="scroll-mt-40"
               onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
             >
               Show more

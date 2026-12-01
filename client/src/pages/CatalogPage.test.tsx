@@ -319,7 +319,15 @@ describe('CatalogPage', () => {
     const SCREEN_HEIGHT = 568
 
     // jsdom has no layout, so the sizes and positions of a phone are faked
-    async function focusPin({ mapTop, desktop = false }: { mapTop: number; desktop?: boolean }) {
+    async function focusPin({
+      mapTop,
+      desktop = false,
+      mouse = false,
+    }: {
+      mapTop: number
+      desktop?: boolean
+      mouse?: boolean
+    }) {
       fetchMock.mockReturnValue(Promise.resolve(json(propertiesFromSpec)))
       vi.stubGlobal('innerHeight', SCREEN_HEIGHT)
       vi.stubGlobal('matchMedia', (query: string) => ({
@@ -335,11 +343,12 @@ describe('CatalogPage', () => {
       Object.defineProperty(bar, 'offsetHeight', { value: BAR_HEIGHT })
       vi.spyOn(wrapper, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, mapTop, 288, 369))
 
-      // As with a keyboard: jsdom's :focus-visible depends on what happened last
-      fireEvent.keyDown(document.body, { key: 'Tab' })
+      // jsdom's :focus-visible depends on whether a key or the mouse was used last
+      if (mouse) fireEvent.mouseDown(pin)
+      else fireEvent.keyDown(document.body, { key: 'Tab' })
       act(() => pin.focus())
       // Otherwise "does not scroll" would pass without testing anything
-      expect(pin.matches(':focus-visible')).toBe(true)
+      expect(pin.matches(':focus-visible')).toBe(!mouse)
       return scrollBy
     }
 
@@ -350,6 +359,21 @@ describe('CatalogPage', () => {
         top: 40 - BAR_HEIGHT,
         behavior: 'instant',
       })
+    })
+
+    it('moves the map up when its bottom is off screen', async () => {
+      const scrollBy = await focusPin({ mapTop: 400 })
+
+      expect(scrollBy).toHaveBeenCalledExactlyOnceWith({
+        top: 400 - BAR_HEIGHT,
+        behavior: 'instant',
+      })
+    })
+
+    it('does not scroll when the focus comes from the mouse', async () => {
+      const scrollBy = await focusPin({ mapTop: 40, mouse: true })
+
+      expect(scrollBy).not.toHaveBeenCalled()
     })
 
     it('does not scroll when the whole map is already in view', async () => {
