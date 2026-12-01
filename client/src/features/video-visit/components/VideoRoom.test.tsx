@@ -163,13 +163,29 @@ describe('VideoRoom', () => {
     expect(screen.getByRole('status')).toHaveTextContent(/waiting for the others/i)
   })
 
-  it('says the connection was lost when the call drops without hanging up', async () => {
-    renderRoom()
+  it.each([
+    ['VISITOR', 'Close this page and open your room link again to join.'],
+    ['GUEST', 'Close this page and open your room link again to join.'],
+    ['AGENCY', 'Reload the page to join again.'],
+  ] as const)('tells the %s how to come back when the connection is lost', async (role, step) => {
+    renderRoom(() => Promise.resolve({ ...access, role }))
     await joined()
 
     act(() => callEvents().onDisconnected())
 
-    expect(screen.getByRole('status')).toHaveTextContent(/connection was lost/i)
+    expect(screen.getByRole('status')).toHaveTextContent(`The connection was lost. ${step}`)
+  })
+
+  it.each([
+    ['VISITOR', /open your room link again/i],
+    ['AGENCY', /reload the page/i],
+  ] as const)('tells the %s how to retry a camera that did not start', async (role, step) => {
+    renderRoom(() => Promise.resolve({ ...access, role }))
+    await joined()
+
+    act(() => callEvents().onMediaFailed())
+
+    expect(screen.getByRole('status')).toHaveTextContent(step)
   })
 
   it('leaves the call at closesAt, not before, and says the time is over', async () => {

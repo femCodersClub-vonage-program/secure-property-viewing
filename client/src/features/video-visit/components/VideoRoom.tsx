@@ -53,7 +53,12 @@ function VideoRoom({ loadAccess, afterCall }: Props) {
         <span aria-hidden="true" className="size-3 shrink-0 rounded-pill bg-brand-accent" />
         Video visit
       </h1>
-      <CallStatusLine status={call.status} ref={statusRef} prominent={callEnded} />
+      <CallStatusLine
+        status={call.status}
+        role={call.ownRole}
+        ref={statusRef}
+        prominent={callEnded}
+      />
       {/* The stage, dark as in screen 7 of the screen map. Hidden, never removed:
         Vonage needs the element for our own camera from the start */}
       <div hidden={!inCall} className="rounded-lg bg-brand-dark p-4">
