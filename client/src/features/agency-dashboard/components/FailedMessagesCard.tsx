@@ -1,20 +1,12 @@
 import { Card } from '../../../components/ui'
-import { messageLabel } from '../messageLabels'
+import { messageColumns } from '../messageColumns'
 import type { AgencyMessage } from '../types'
 import { madridDateTime } from '../visitTime'
 import DataTable, { type Column } from './DataTable'
-import MessageRelatedTo from './MessageRelatedTo'
 import SectionHeading from './SectionHeading'
 
 const columns: Column<AgencyMessage>[] = [
-  {
-    header: 'Recipient',
-    // Visitors and owners write their names: only this text breaks long words, so one never pushes
-    // the table wider than a 320 px phone (WCAG 1.4.10), and labels and badges stay whole
-    cell: (message) => <span className="wrap-anywhere">{message.recipientName}</span>,
-  },
-  { header: 'Message', cell: messageLabel },
-  { header: 'Related to', cell: (message) => <MessageRelatedTo message={message} /> },
+  ...messageColumns,
   {
     // A failed message never changes again (specs/messages.md), so its last update is when it failed.
     // Right-aligned like the other values while the rows are stacked, and to the start from xl

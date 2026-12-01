@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { Alert, Button, Card } from '../../../components/ui'
 import { errorMessage, getAgencyMessages, isSignedOut } from '../api'
-import { messageLabel } from '../messageLabels'
+import { messageColumns } from '../messageColumns'
 import type { AgencyMessage } from '../types'
 import { madridDateTime } from '../visitTime'
 import DashboardHeading from './DashboardHeading'
 import DataTable, { type Column } from './DataTable'
 import FailedMessagesCard from './FailedMessagesCard'
-import MessageRelatedTo from './MessageRelatedTo'
 import MessageStatusBadge from './MessageStatusBadge'
 import SectionHeading from './SectionHeading'
 import SignInRedirect from './SignInRedirect'
@@ -19,14 +18,7 @@ type Load =
   | { status: 'signed-out' }
 
 const columns: Column<AgencyMessage>[] = [
-  {
-    header: 'Recipient',
-    // Visitors and owners write their names: only this text breaks long words, so one never pushes
-    // the table wider than a 320 px phone (WCAG 1.4.10), and labels and badges stay whole
-    cell: (message) => <span className="wrap-anywhere">{message.recipientName}</span>,
-  },
-  { header: 'Message', cell: messageLabel },
-  { header: 'Related to', cell: (message) => <MessageRelatedTo message={message} /> },
+  ...messageColumns,
   {
     // The list is ordered by this time, so it is the one the column shows. Right-aligned like the
     // other values while the rows are stacked, and to the start from xl (docs/design-system.md → Tables)
