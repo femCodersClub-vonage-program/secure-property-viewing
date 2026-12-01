@@ -17,7 +17,7 @@ const visitMessage: AgencyMessage = {
 const requestMessage: AgencyMessage = { ...visitMessage, visitId: null, listingRequestId: 18 }
 
 describe('messageLabel', () => {
-  // The four messages of specs/messages.md
+  // The four labels of the five messages in specs/messages.md: approved and rejected share one
   it.each([
     [visitMessage, 'CONFIRMATION', 'Visit confirmation'],
     [visitMessage, 'REMINDER', 'Visit reminder'],

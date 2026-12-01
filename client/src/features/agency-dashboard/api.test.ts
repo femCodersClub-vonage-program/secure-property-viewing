@@ -701,6 +701,14 @@ describe('parseAgencyMessages', () => {
       name: 'a message without a recipient',
       data: [{ ...messageExample, recipientName: undefined }],
     },
+    {
+      name: 'a message with an unreadable send time',
+      data: [{ ...messageExample, scheduledAt: 'tomorrow' }],
+    },
+    {
+      name: 'a message without listingRequestId, instead of null',
+      data: [{ ...messageExample, listingRequestId: undefined }],
+    },
   ])('refuses $name', ({ data }) => {
     expect(() => parseAgencyMessages(data)).toThrow()
   })
