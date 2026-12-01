@@ -1,6 +1,7 @@
 import { ApiError, request, SYSTEM_ERROR_MESSAGE } from '../../lib/http'
 import type { Operation, PropertyType } from '../property-browsing'
 import type {
+  AgencyMessage,
   AgencyRole,
   AgencySummary,
   AgencyUser,
@@ -9,6 +10,9 @@ import type {
   ListingRequestDetails,
   ListingRequestStatus,
   ListingRequestSummary,
+  MessageRelatedTo,
+  MessageStatus,
+  MessageType,
   RejectedListing,
   UpcomingVisit,
   VisitAlert,
@@ -397,4 +401,67 @@ export function isInvalidReason(error: unknown): boolean {
     error.code === 'VALIDATION_FAILED' &&
     error.fieldErrors.reason !== undefined
   )
+}
+
+// Contract: specs/agency-dashboard.md → "API" → GET /api/agency/messages,
+// with the values of specs/data-model-and-api-contract.md → message
+const MESSAGE_TYPES: readonly MessageType[] = ['CONFIRMATION', 'REMINDER', 'STATUS_UPDATE']
+
+const MESSAGE_STATUSES: readonly MessageStatus[] = ['SCHEDULED', 'SUBMITTED', 'DELIVERED', 'FAILED']
+
+function isMessageType(value: unknown): value is MessageType {
+  return MESSAGE_TYPES.some((type) => type === value)
+}
+
+function isMessageStatus(value: unknown): value is MessageStatus {
+  return MESSAGE_STATUSES.some((status) => status === value)
+}
+
+// Each message belongs to a visit or to a listing request, never to both and never to neither
+function parseRelatedTo(value: Record<string, unknown>): MessageRelatedTo {
+  if (isId(value.visitId) && value.listingRequestId === null) {
+    return { visitId: value.visitId, listingRequestId: null }
+  }
+  if (value.visitId === null && isId(value.listingRequestId)) {
+    return { visitId: null, listingRequestId: value.listingRequestId }
+  }
+  throw new Error('Unexpected visitId and listingRequestId in GET /api/agency/messages')
+}
+
+export function parseAgencyMessage(value: unknown): AgencyMessage {
+  if (
+    isObject(value) &&
+    isId(value.id) &&
+    isMessageType(value.type) &&
+    value.channel === 'SMS' &&
+    typeof value.recipientName === 'string' &&
+    isDateTime(value.scheduledAt) &&
+    isDateTime(value.updatedAt) &&
+    isMessageStatus(value.status)
+  ) {
+    return {
+      id: value.id,
+      type: value.type,
+      channel: 'SMS',
+      recipientName: value.recipientName,
+      scheduledAt: value.scheduledAt,
+      updatedAt: value.updatedAt,
+      status: value.status,
+      ...parseRelatedTo(value),
+    }
+  }
+  throw new Error('Unexpected message in GET /api/agency/messages')
+}
+
+export function parseAgencyMessages(data: unknown): AgencyMessage[] {
+  if (Array.isArray(data)) {
+    // As with the visits and the requests, one broken message breaks the whole answer
+    return data.map(parseAgencyMessage)
+  }
+  throw new Error('Unexpected GET /api/agency/messages response')
+}
+
+/** D5: the agency's messages, the last updated first. Without a session the server answers 401 AUTHENTICATION_REQUIRED. */
+export function getAgencyMessages(signal?: AbortSignal): Promise<AgencyMessage[]> {
+  return request('/api/agency/messages', parseAgencyMessages, { signal })
 }

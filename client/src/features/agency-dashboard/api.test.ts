@@ -3,6 +3,7 @@ import { ApiError, SYSTEM_ERROR_MESSAGE } from '../../lib/http'
 import {
   approveListingRequest,
   errorMessage,
+  getAgencyMessages,
   getAgencySummary,
   getAgencyVisits,
   getListingRequest,
@@ -15,6 +16,7 @@ import {
   parseAgencySummary,
   parseAgencyUser,
   parseAgencyVisits,
+  parseAgencyMessages,
   parseListingRequestDetails,
   parseListingRequestSummaries,
   rejectListingRequest,
@@ -640,5 +642,89 @@ describe('reviewing a listing request', () => {
     expect(isAlreadyReviewed(error)).toBe(false)
     expect(isNotFound(error)).toBe(false)
     expect(isInvalidReason(error)).toBe(false)
+  })
+})
+
+// specs/agency-dashboard.md, "API": one item of GET /api/agency/messages, verbatim
+const messageExample = {
+  id: 7,
+  type: 'CONFIRMATION',
+  channel: 'SMS',
+  recipientName: '...',
+  visitId: 31,
+  listingRequestId: null,
+  scheduledAt: '2026-11-10T10:00:00+01:00',
+  updatedAt: '2026-11-10T10:00:05+01:00',
+  status: 'DELIVERED',
+}
+
+// The other shape the contract allows: a message about a listing request
+const requestMessageExample = {
+  ...messageExample,
+  id: 8,
+  type: 'STATUS_UPDATE',
+  visitId: null,
+  listingRequestId: 18,
+  status: 'FAILED',
+}
+
+describe('parseAgencyMessages', () => {
+  it('reads the message of the spec example', () => {
+    expect(parseAgencyMessages([messageExample])).toEqual([messageExample])
+  })
+
+  it('reads a message about a listing request', () => {
+    expect(parseAgencyMessages([requestMessageExample])).toEqual([requestMessageExample])
+  })
+
+  it('reads an agency with no messages', () => {
+    expect(parseAgencyMessages([])).toEqual([])
+  })
+
+  it.each([
+    { name: 'a body that is not a list', data: { messages: [messageExample] } },
+    { name: 'no body', data: null },
+    { name: 'a message with an unknown status', data: [{ ...messageExample, status: 'READ' }] },
+    { name: 'a message with an unknown type', data: [{ ...messageExample, type: 'PROMOTION' }] },
+    { name: 'a message on another channel', data: [{ ...messageExample, channel: 'WHATSAPP' }] },
+    {
+      name: 'a message about a visit and a request',
+      data: [{ ...messageExample, listingRequestId: 18 }],
+    },
+    { name: 'a message about nothing', data: [{ ...messageExample, visitId: null }] },
+    { name: 'a message with its visit id as text', data: [{ ...messageExample, visitId: '31' }] },
+    {
+      name: 'a message with an unreadable date',
+      data: [{ ...messageExample, updatedAt: 'yesterday' }],
+    },
+    {
+      name: 'a message without a recipient',
+      data: [{ ...messageExample, recipientName: undefined }],
+    },
+  ])('refuses $name', ({ data }) => {
+    expect(() => parseAgencyMessages(data)).toThrow()
+  })
+})
+
+describe('getAgencyMessages', () => {
+  it('asks for the messages with a relative path and the signal that can cancel it', async () => {
+    const fetchMock = answerWith([messageExample])
+    vi.stubGlobal('fetch', fetchMock)
+    const controller = new AbortController()
+
+    await expect(getAgencyMessages(controller.signal)).resolves.toEqual([messageExample])
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/agency/messages',
+      expect.objectContaining({ signal: controller.signal }),
+    )
+  })
+
+  it('turns an answer that breaks the contract into a system error', async () => {
+    vi.stubGlobal('fetch', answerWith([{ ...messageExample, status: 'READ' }]))
+
+    const error: unknown = await getAgencyMessages().catch((caught: unknown) => caught)
+
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error).toMatchObject({ kind: 'system', message: SYSTEM_ERROR_MESSAGE })
   })
 })
