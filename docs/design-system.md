@@ -194,7 +194,7 @@ Two CSS utilities in `src/index.css`, with no JavaScript and no dependency, for 
 
 ## Video room
 
-The call controls (`CallControls`) are under the videos and `sticky`: when they would be below the screen, they stay at its bottom, so the microphone, camera and hang up buttons are in reach without scrolling. They sit on a `--color-surface-page` bar as wide as the page column, padding included.
+The call controls (`CallControls`) are under the videos and `sticky`: when they would be below the screen, they stay at its bottom, so the microphone, camera and hang up buttons are in reach without scrolling. They sit on a `--color-surface-page` bar as wide as the page column, padding included. The agency's "Front camera" button, shown on devices with both cameras, is `primary` while pressed and `secondary` otherwise, with `aria-pressed`, because its icon doesn't change.
 
 A video of someone who is muted has a `MicOff` icon next to its label, in white on the dark stage, with "Muted" as its text for screen readers.
 

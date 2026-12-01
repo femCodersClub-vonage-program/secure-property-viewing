@@ -350,6 +350,7 @@ describe('camera switch', () => {
   })
 
   it('is not offered when the browser does not say which way the cameras face', async () => {
+    stubCameras(...phoneCameras)
     vi.stubGlobal('InputDeviceInfo', undefined)
 
     const { events } = await joinAndPublish('AGENCY')

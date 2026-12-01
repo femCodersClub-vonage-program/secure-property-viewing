@@ -41,7 +41,7 @@ function CallControls({
       </Button>
       {canSwitchCamera && (
         <Button
-          variant="secondary"
+          variant={frontCameraOn ? 'primary' : 'secondary'}
           shape="pill"
           aria-pressed={frontCameraOn}
           onClick={onToggleFrontCamera}

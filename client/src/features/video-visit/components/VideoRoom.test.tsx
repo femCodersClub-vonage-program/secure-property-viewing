@@ -354,3 +354,23 @@ it('says the camera could not start when switching fails, and keeps the button a
   expect(screen.getByRole('status')).toHaveTextContent(/couldn't start/i)
   expect(front).toHaveAttribute('aria-pressed', 'false')
 })
+
+it('mirrors our own video only while the front camera is on', async () => {
+  renderRoom(() => Promise.resolve({ ...access, role: 'AGENCY' }))
+  await joined()
+  act(() => {
+    callEvents().onRemoteJoined({ id: 'stream-1', role: 'VISITOR', muted: false })
+    callEvents().onCameraSwitchAvailable()
+  })
+  const front = screen.getByRole('button', { name: 'Front camera' })
+  // The mirror is purely visual, so the class is the only thing there is to check
+  const video = (name: string) => screen.getByRole('figure', { name }).firstElementChild
+  expect(video('You (Agency)')).not.toHaveClass('-scale-x-100')
+
+  await act(async () => fireEvent.click(front))
+  expect(video('You (Agency)')).toHaveClass('-scale-x-100')
+  expect(video('Visitor')).not.toHaveClass('-scale-x-100')
+
+  await act(async () => fireEvent.click(front))
+  expect(video('You (Agency)')).not.toHaveClass('-scale-x-100')
+})
