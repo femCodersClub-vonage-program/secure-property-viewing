@@ -1,7 +1,8 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { StrictMode } from 'react'
 import { MemoryRouter } from 'react-router'
-import { describe, expect, it } from 'vitest'
+import L from 'leaflet'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 // Through the feature's index.ts, as the catalog page will import it
 import { PropertyMap, type PropertySummary } from '..'
 
@@ -60,7 +61,75 @@ function renderMap(shown: PropertySummary[] = properties) {
   return screen.getByRole('region', { name: 'Map of the properties in Barcelona' })
 }
 
+const observers: FakeResizeObserver[] = []
+
+class FakeResizeObserver {
+  observed: Element | undefined
+  disconnected = false
+  notify: () => void
+  constructor(notify: () => void) {
+    this.notify = notify
+    observers.push(this)
+  }
+  observe(element: Element) {
+    this.observed = element
+  }
+  disconnect() {
+    this.disconnected = true
+  }
+}
+
 describe('PropertyMap', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+    // jsdom defines offsetWidth nowhere, so removing a test's own one restores it
+    Reflect.deleteProperty(HTMLElement.prototype, 'offsetWidth')
+    observers.length = 0
+  })
+
+  it('measures itself again when its size changes, until it is removed', () => {
+    vi.stubGlobal('ResizeObserver', FakeResizeObserver)
+    const invalidateSize = vi.spyOn(L.Map.prototype, 'invalidateSize')
+    const { unmount } = render(<PropertyMap properties={[]} />)
+    const map = screen.getByRole('region', { name: 'Map of the properties in Barcelona' })
+    const [observer] = observers
+    expect(observer?.observed).toBe(map)
+    invalidateSize.mockClear()
+
+    observer?.notify()
+    expect(invalidateSize).toHaveBeenCalledOnce()
+
+    unmount()
+    expect(observer?.disconnected).toBe(true)
+  })
+
+  it('sizes the popup to the map as it is on opening, even if it was created hidden', async () => {
+    let mapWidth = 0
+    vi.stubGlobal('ResizeObserver', FakeResizeObserver)
+    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockImplementation(() => mapWidth)
+    // Content wider than any popup, so Leaflet clamps it to the popup's maximum width
+    Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {
+      configurable: true,
+      get: () => 500,
+    })
+    const map = renderMap()
+    mapWidth = 300
+    observers.at(-1)?.notify()
+
+    fireEvent.click(within(map).getByRole('button', { name: 'Apartment in Gràcia, 950 €/month' }))
+    await within(map).findByRole('link', { name: /^See the details/ })
+
+    // The map's 300 px minus Leaflet's 60 px of margins, plus the 1 px Leaflet adds to the width
+    expect(map.querySelector('.leaflet-popup-content')).toHaveStyle({ width: '241px' })
+  })
+
+  it('works in a browser without ResizeObserver', () => {
+    vi.stubGlobal('ResizeObserver', undefined)
+
+    expect(renderMap()).toBeInTheDocument()
+  })
+
   it('has an accessible name', () => {
     expect(renderMap()).toBeInTheDocument()
   })
