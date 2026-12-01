@@ -45,6 +45,8 @@ In `client/`:
 
 - Only `features/video-visit/videoClient.ts` imports `@vonage/client-sdk-video`, and the tests mock that file. It joins with `initSession`, `connect` and the token, then publishes with `initPublisher`
 - Only the `AGENCY` role publishes with `facingMode: 'environment'`, which prefers the rear camera so the agency can show the property, and `mirror: false`, so it doesn't look reversed on the agency's own screen. The visitor and the guests keep the SDK defaults
+- The agency can switch between the front and the rear camera with `publisher.setVideoSource()`. Which camera faces which way comes from the browser's `InputDeviceInfo.getCapabilities()`
+- The muted icon on each video follows `stream.hasAudio` and the session's `streamPropertyChanged` event
 - The SDK is about 3 MB, so it is loaded with a dynamic `import()` when someone enters the room, not with the rest of the app
 - Each video is labeled from the role in its `stream.connection.data`, and `showControls: false` hides Vonage's own buttons and names, so the room uses its own accessible ones
 - The status line follows `accessDenied` on the publisher and the session's `sessionReconnecting`, `sessionReconnected` and `sessionDisconnected` events

@@ -1,6 +1,7 @@
 // The only file that talks to Vonage. The rest of the feature uses joinVideoCall(),
 // so tests mock this file instead of the whole SDK
 import type OT from '@vonage/client-sdk-video'
+import { findCameraPair, type CameraPair } from './cameras'
 import { roleFromConnectionData } from './roles'
 import type { VideoRole, VideoToken } from './types'
 
@@ -22,6 +23,7 @@ const AGENCY_CAMERA = {
 export type RemoteVideo = {
   id: string
   role: VideoRole | undefined
+  muted: boolean
 }
 
 /** What the call tells the screen. */
@@ -33,6 +35,8 @@ export type VideoCallEvents = {
   onReconnected: () => void
   onDisconnected: () => void
   onMediaFailed: () => void
+  onRemoteAudioChanged: (id: string, muted: boolean) => void
+  onCameraSwitchAvailable: () => void
 }
 
 /** What the screen can do with the call. */
@@ -40,6 +44,8 @@ export type VideoCall = {
   showRemote: (id: string, element: HTMLElement) => () => void
   setMicrophone: (on: boolean) => void
   setCamera: (on: boolean) => void
+  /** Rejects if the camera can't be changed. */
+  setFrontCamera: (on: boolean) => Promise<void>
   leave: () => void
 }
 
@@ -61,7 +67,13 @@ export async function joinVideoCall(
     events.onRemoteJoined({
       id: stream.streamId,
       role: roleFromConnectionData(stream.connection.data),
+      muted: !stream.hasAudio,
     })
+  })
+  session.on('streamPropertyChanged', (event) => {
+    if (event.changedProperty === 'hasAudio') {
+      events.onRemoteAudioChanged(event.stream.streamId, !event.newValue)
+    }
   })
   session.on('streamDestroyed', ({ stream }) => {
     streams.delete(stream.streamId)
@@ -87,7 +99,25 @@ export async function joinVideoCall(
     access.role === 'AGENCY' ? { ...VIDEO_PROPERTIES, ...AGENCY_CAMERA } : VIDEO_PROPERTIES
   const publisher = Video.initPublisher(ownVideo, publisherProperties, reportMediaFailure)
   publisher.on('accessDenied', events.onPermissionsDenied)
-  session.publish(publisher, reportMediaFailure)
+  // Filled once the camera runs, and only for the agency on a device with front and rear cameras
+  let cameras: CameraPair | undefined
+  async function offerCameraSwitch() {
+    try {
+      cameras = await findCameraPair(publisher.getVideoSource().deviceId)
+    } catch {
+      return // Without the list of cameras there is no switch, and the call goes on
+    }
+    if (cameras !== undefined) {
+      events.onCameraSwitchAvailable()
+    }
+  }
+
+  session.publish(publisher, (error) => {
+    reportMediaFailure(error)
+    if (!error && access.role === 'AGENCY') {
+      void offerCameraSwitch()
+    }
+  })
 
   return {
     showRemote(id, element) {
@@ -103,6 +133,11 @@ export async function joinVideoCall(
     },
     setCamera(on) {
       publisher.publishVideo(on)
+    },
+    async setFrontCamera(on) {
+      if (cameras !== undefined) {
+        await publisher.setVideoSource(on ? cameras.front : cameras.rear)
+      }
     },
     leave() {
       void session.disconnect() // `void`: we don't wait, the page already shows "hung up"

@@ -67,6 +67,8 @@ function VideoRoom({ loadAccess, afterCall }: Props) {
           ownVideoRef={call.ownVideoRef}
           remotes={call.remotes}
           showRemote={call.showRemote}
+          ownMuted={!call.microphoneOn}
+          ownMirrored={call.frontCameraOn}
         />
       </div>
       {/* The controls go right under the stage */}
@@ -76,6 +78,9 @@ function VideoRoom({ loadAccess, afterCall }: Props) {
           cameraOn={call.cameraOn}
           onToggleMicrophone={call.toggleMicrophone}
           onToggleCamera={call.toggleCamera}
+          canSwitchCamera={call.canSwitchCamera}
+          frontCameraOn={call.frontCameraOn}
+          onToggleFrontCamera={call.toggleFrontCamera}
           onHangUp={call.hangUp}
         />
       )}
