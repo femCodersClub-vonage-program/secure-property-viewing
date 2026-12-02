@@ -208,7 +208,8 @@ describe('owner listing form', () => {
 
     await fillOwnerDetails()
 
-    expect(await screen.findByText('Step 2 of 3: Property')).toHaveFocus()
+    const progress = await screen.findByText('Step 2 of 3: Property')
+    await waitFor(() => expect(progress).toHaveFocus())
   })
 
   it('opens the verification with the phone number from the details step', async () => {
@@ -286,7 +287,7 @@ describe('owner listing form', () => {
       level: 1,
       name: 'Your request has been sent',
     })
-    expect(heading).toHaveFocus()
+    await waitFor(() => expect(heading).toHaveFocus())
     expect(bodyOf(callsTo('POST /api/listing-requests')[0])).toEqual(requestFromSpec)
     expect(bodyOf(callsTo('POST /api/phone-verifications')[0])).toMatchObject({
       purpose: 'LISTING_REQUEST',
@@ -423,7 +424,7 @@ describe('owner listing form', () => {
       expect.stringContaining('Enter a price greater than 0.'),
     )
     expect(screen.getByRole('textbox', { name: 'Title' })).toHaveValue('Apartment in Gràcia')
-    expect(screen.getByText('Step 2 of 3: Property')).toHaveFocus()
+    await waitFor(() => expect(screen.getByText('Step 2 of 3: Property')).toHaveFocus())
   })
 
   it('goes back to the details step when the server rejects an owner field', async () => {
@@ -518,7 +519,8 @@ describe('owner listing form', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Back' }))
 
-    expect(await screen.findByText('Step 2 of 3: Property')).toHaveFocus()
+    const progress = await screen.findByText('Step 2 of 3: Property')
+    await waitFor(() => expect(progress).toHaveFocus())
     // The property step never shows the notice, so it is checked back on the verification
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
     await screen.findByRole('button', { name: 'Send code' })
@@ -545,7 +547,7 @@ describe('owner listing form', () => {
     await verifyPhone()
 
     const message = await screen.findByText('The request body is invalid.')
-    expect(message.closest('[tabindex="-1"]')).toHaveFocus()
+    await waitFor(() => expect(message.closest('[tabindex="-1"]')).toHaveFocus())
     expect(screen.getByText('Step 3 of 3: Verification')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Send code' })).toBeInTheDocument()
     expect(screen.queryByRole('textbox', { name: 'Code from the SMS' })).not.toBeInTheDocument()
@@ -585,7 +587,9 @@ describe('coming back from the silent check', () => {
     renderAt('/verification/return#request_id=c11236f4&code=si9sfG')
 
     expect(await screen.findByRole('textbox', { name: 'Phone number' })).toBeInTheDocument()
-    expect(screen.getByText(SYSTEM_ERROR_MESSAGE).closest('[tabindex="-1"]')).toHaveFocus()
+    await waitFor(() =>
+      expect(screen.getByText(SYSTEM_ERROR_MESSAGE).closest('[tabindex="-1"]')).toHaveFocus(),
+    )
     expect(callsTo('POST /api/phone-verifications/42/silent-check')).toHaveLength(1)
   })
 
