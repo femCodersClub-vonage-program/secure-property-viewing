@@ -43,6 +43,14 @@ function hasCoordinates(
   return typeof property.latitude === 'number' && typeof property.longitude === 'number'
 }
 
+function popupWidths(map: L.Map): { minWidth: number; maxWidth: number } {
+  const maxWidth = Math.max(
+    POPUP_MIN_WIDTH,
+    Math.min(POPUP_MAX_WIDTH, map.getSize().x - POPUP_MARGINS),
+  )
+  return { minWidth: Math.min(POPUP_MIN_WIDTH, maxWidth), maxWidth }
+}
+
 function prefersReducedMotion(): boolean {
   return (
     typeof window.matchMedia === 'function' &&
@@ -71,10 +79,12 @@ function PropertyMap({ properties, className = 'h-80' }: Props) {
       inertia: animate,
     })
     L.tileLayer(TILES_URL, { maxZoom: 19, attribution: TILES_ATTRIBUTION }).addTo(map)
-    const popupMaxWidth = Math.max(
-      POPUP_MIN_WIDTH,
-      Math.min(POPUP_MAX_WIDTH, map.getSize().x - POPUP_MARGINS),
-    )
+    // A map created hidden measures 0×0, so it measures itself again when its size changes
+    const resizeObserver =
+      typeof ResizeObserver === 'function'
+        ? new ResizeObserver(() => map.invalidateSize())
+        : undefined
+    resizeObserver?.observe(element)
 
     for (const property of properties.filter(hasCoordinates)) {
       const container = document.createElement('div')
@@ -82,13 +92,14 @@ function PropertyMap({ properties, className = 'h-80' }: Props) {
         icon: pinIcon,
         title: `${property.title}, ${formatPrice(property.priceEuros, property.operation)}`,
       })
-        .bindPopup(container, {
-          minWidth: Math.min(POPUP_MIN_WIDTH, popupMaxWidth),
-          maxWidth: popupMaxWidth,
-        })
+        .bindPopup(container)
         .addTo(map)
 
-      marker.on('popupopen', (event) => setOpenPopup({ property, container, popup: event.popup }))
+      marker.on('popupopen', (event) => {
+        // Set on opening, with the map's current size; the popup applies them when it updates
+        Object.assign(event.popup.options, popupWidths(map))
+        setOpenPopup({ property, container, popup: event.popup })
+      })
       marker.on('popupclose', (event) => {
         setOpenPopup(undefined)
         // The focus was in the popup that just closed, its × button included, so it goes back to its pin
@@ -111,6 +122,7 @@ function PropertyMap({ properties, className = 'h-80' }: Props) {
     }
 
     return () => {
+      resizeObserver?.disconnect()
       map.remove()
     }
   }, [properties])

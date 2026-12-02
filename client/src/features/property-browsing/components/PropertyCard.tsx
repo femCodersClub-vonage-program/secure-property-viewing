@@ -59,7 +59,7 @@ function PropertyCard({ property, headingLevel: Heading = 'h2' }: PropertyCardPr
         <Link
           to={`/properties/${id}`}
           variant="button"
-          className="w-full mt-auto"
+          className="w-full mt-auto scroll-mt-40"
           aria-label={`See the details: ${title}`}
         >
           See the details

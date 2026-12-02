@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { List, Map as MapIcon } from 'lucide-react'
+import { useEffect, useRef, useState, type FocusEvent } from 'react'
 import { useSearchParams } from 'react-router'
 import { Alert, Button, ParallaxImage } from '../components/ui'
 import {
@@ -21,6 +22,13 @@ const OPERATIONS: { label: string; value: Operation | undefined }[] = [
   { label: 'Sale', value: 'SALE' },
 ]
 
+const VIEWS = [
+  { label: 'List', value: 'list', Icon: List },
+  { label: 'Map', value: 'map', Icon: MapIcon },
+] as const
+
+type View = (typeof VIEWS)[number]['value']
+
 function parseOperation(value: string | null): Operation | undefined {
   if (value === 'RENT' || value === 'SALE') return value
   return undefined
@@ -35,6 +43,9 @@ function CatalogPage() {
   const operation = parseOperation(searchParams.get('operation'))
   const [state, setState] = useState<State>({ status: 'loading' })
   const [retryCount, setRetryCount] = useState(0)
+  const [view, setView] = useState<View>('list')
+  const filterBarRef = useRef<HTMLDivElement>(null)
+  const mapWrapperRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     setState({ status: 'loading' })
@@ -56,6 +67,20 @@ function CatalogPage() {
 
   const properties = state.status === 'success' ? state.data : []
 
+  // Below `lg` the sticky filter bar can cover a focused pin, so the map moves right under it
+  function keepMapClearOfFilters({ target }: FocusEvent) {
+    if (!(target instanceof Element) || !target.matches(':focus-visible')) return
+    if (typeof window.matchMedia !== 'function') return
+    if (window.matchMedia('(min-width: 64rem)').matches) return
+    const bar = filterBarRef.current
+    const map = mapWrapperRef.current
+    if (!bar || !map) return
+    const { top, bottom } = map.getBoundingClientRect()
+    if (top < bar.offsetHeight || bottom > window.innerHeight) {
+      window.scrollBy({ top: top - bar.offsetHeight, behavior: 'instant' })
+    }
+  }
+
   return (
     <main>
       <section aria-labelledby="catalog-heading" className="relative bg-brand-dark">
@@ -75,7 +100,10 @@ function CatalogPage() {
         </div>
       </section>
 
-      <div className="sticky top-0 z-10 bg-surface-page border-b border-border py-4">
+      <div
+        ref={filterBarRef}
+        className="sticky top-0 z-10 bg-surface-page border-b border-border py-4"
+      >
         <div className="mx-auto w-full max-w-7xl px-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 sm:px-10">
           <div role="group" aria-label="Filter by operation" className="flex gap-2 flex-wrap">
             {OPERATIONS.map(({ label, value }) => (
@@ -90,13 +118,31 @@ function CatalogPage() {
             ))}
           </div>
 
-          <p className="font-body text-sm text-text-muted" aria-live="polite" aria-atomic="true">
-            {state.status === 'success' && state.data.length === 0
-              ? 'No properties found.'
-              : state.status === 'success'
-                ? `${state.data.length} ${state.data.length === 1 ? 'property' : 'properties'} found.`
-                : ''}
-          </p>
+          <div className="flex grow flex-wrap items-center justify-between gap-x-4 gap-y-2 lg:grow-0">
+            <p className="font-body text-sm text-text-muted" aria-live="polite" aria-atomic="true">
+              {state.status === 'success' && state.data.length === 0
+                ? 'No properties found.'
+                : state.status === 'success'
+                  ? `${state.data.length} ${state.data.length === 1 ? 'property' : 'properties'} found.`
+                  : ''}
+            </p>
+
+            {properties.length > 0 && (
+              <div role="group" aria-label="View" className="flex gap-2 lg:hidden">
+                {VIEWS.map(({ label, value, Icon }) => (
+                  <Button
+                    key={value}
+                    variant={view === value ? 'primary' : 'secondary'}
+                    aria-pressed={view === value}
+                    onClick={() => setView(value)}
+                  >
+                    <Icon className="size-4" aria-hidden="true" />
+                    {label}
+                  </Button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -125,10 +171,20 @@ function CatalogPage() {
 
         {state.status === 'success' && state.data.length > 0 && (
           <div className="flex flex-col lg:flex-row lg:items-start gap-6">
-            <PropertyList key={operation ?? 'ALL'} properties={properties} />
+            <div className={view === 'list' ? 'contents' : 'hidden lg:contents'}>
+              <PropertyList key={operation ?? 'ALL'} properties={properties} />
+            </div>
 
-            <div className="sticky bottom-0 -mx-4 sm:-mx-10 lg:top-24 lg:bottom-auto lg:mx-0 lg:flex-1">
-              <PropertyMap properties={properties} className="h-[33vh] lg:h-[calc(100vh-7rem)]" />
+            {/* isolate keeps Leaflet's layers under the sticky filter bar */}
+            <div
+              ref={mapWrapperRef}
+              onFocus={keepMapClearOfFilters}
+              className={[
+                'isolate lg:sticky lg:top-24 lg:block lg:flex-1',
+                view === 'map' ? 'block' : 'hidden',
+              ].join(' ')}
+            >
+              <PropertyMap properties={properties} className="h-[65svh] lg:h-[calc(100vh-7rem)]" />
             </div>
           </div>
         )}
