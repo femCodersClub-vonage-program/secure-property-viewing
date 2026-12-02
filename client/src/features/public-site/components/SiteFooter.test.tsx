@@ -23,6 +23,7 @@ describe('SiteFooter', () => {
     ).toEqual([
       ['Properties', '/properties'],
       ['How it works', '/#how-it-works'],
+      ['Built with Vonage', '/built-with-vonage'],
       ['List my property', '/list-property'],
       ['Agency sign in', '/agency/sign-in'],
     ])

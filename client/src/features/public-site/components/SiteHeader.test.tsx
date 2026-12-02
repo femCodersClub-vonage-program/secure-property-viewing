@@ -22,6 +22,7 @@ describe('SiteHeader', () => {
     ).toEqual([
       ['Properties', '/properties'],
       ['How it works', '/#how-it-works'],
+      ['Built with Vonage', '/built-with-vonage'],
       ['Agency sign in', '/agency/sign-in'],
     ])
   })

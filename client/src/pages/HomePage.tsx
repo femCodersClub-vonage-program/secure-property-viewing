@@ -3,6 +3,7 @@ import { MessageCircle, ShieldCheck, Video } from 'lucide-react'
 import { Link, ParallaxImage } from '../components/ui'
 import { FeaturedProperties } from '../features/property-browsing'
 import { HowItWorks, LIST_PROPERTY_PATH, OwnerBand } from '../features/public-site'
+import { VonageStoryTeaser } from '../features/vonage-story'
 
 const TRUST_POINTS = [
   {
@@ -79,6 +80,7 @@ function HomePage() {
 
       <FeaturedProperties />
       <HowItWorks />
+      <VonageStoryTeaser />
       <OwnerBand />
     </main>
   )

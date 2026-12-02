@@ -25,6 +25,8 @@ import {
 } from './features/owner-listing'
 import ListingSubmittedPage from './pages/ListingSubmittedPage'
 import ListPropertyPage from './pages/ListPropertyPage'
+import VonageStoryPage from './pages/VonageStoryPage'
+import { VONAGE_STORY_PATH } from './features/vonage-story'
 
 export const routes: RouteObject[] = [
   {
@@ -32,6 +34,7 @@ export const routes: RouteObject[] = [
     element: <PublicLayout />,
     children: [
       { path: '/', element: <HomePage /> },
+      { path: VONAGE_STORY_PATH, element: <VonageStoryPage /> },
       { path: '/properties', element: <CatalogPage /> },
       { path: '/properties/:id', element: <PropertyDetailsPage /> },
       { path: '/properties/:id/visit', element: <VisitCalendarPage /> },

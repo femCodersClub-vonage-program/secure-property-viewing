@@ -153,6 +153,14 @@ The header and the footer of the public site, and the four steps of the home pag
 - Each of the four steps is a card with a `--color-text-light` border at 20% on `--color-brand-dark` at 70%, with white text. Its number is white, bold and `text-2xl`, on a circle with a gradient from `--color-brand-primary` (7.38:1) to `--color-brand-accent` (3.71:1, enough for large text). The shield icon next to the scam it stops is decorative, in `--color-brand-accent`
 - Behind the steps there is a photo under `--color-brand-dark` at 85%. Over pure white, the worst case, the text has at least 9.4:1 without counting the card's own background
 
+## Vonage integration story
+
+The public article at `/built-with-vonage` uses the existing public-site typography and tokens. Its dark hero and home teaser reuse the dark-surface link variants, white text and decorative accent icons. The article body uses a white surface, a readable `max-w-2xl` text column and a contents rail that becomes an ordinary block on small screens.
+
+`StoryFlow` renders each flow as an ordered list with primary-purple step markers and text labels. Existing default `Card` components group the steps, which stack at narrow widths. The static security panel uses the existing dark `Card` variant without interactive elements.
+
+The team section shows one default `Card` per person: their GitHub photo in a 72px circle with a `brand-primary/10` ring and an empty `alt`, because the name is right beside it; the name as an `h3` with a link to LinkedIn and an arrow icon; the role on a `brand-primary/10` pill with `brand-primary` text (6.2:1); and what they built. The cards of "Explore the code" start with a 40px `brand-primary/10` circle with a `brand-primary` icon, like the other tinted icons, and the link in their `h3` title covers the whole card. The photos live in `client/src/assets/team/`, so the page never loads anything from GitHub. No tokens, shared component variants, stylesheets or dependencies are added.
+
 ## Property details
 
 From `lg` up, the photo and the panel with the title, the price and "Request a video visit" are side by side and have the same height. Below it, the panel goes under the photo.
@@ -194,6 +202,8 @@ Two CSS utilities in `src/index.css`, with no JavaScript and no dependency, for 
 - `reveal`: a block fades in and moves up 2.5rem as it enters the screen. Never on the headline of a page, on forms or on messages
 - Both only run with `prefers-reduced-motion: no-preference` and where the browser supports scroll-driven animations. Otherwise the content is shown still and complete
 - A parent with `overflow-hidden` breaks them, because they would follow it instead of the page. Use `overflow-clip`
+
+The team cards of `/built-with-vonage` start in a new order on every visit, and every 6 seconds two of them trade places in a 1.6 s glide (`TeamGrid`, with the Web Animations API). The movement stops while the pointer or the keyboard focus is on the team, with the "Stop moving the team cards" button (WCAG 2.2.2), and never starts with `prefers-reduced-motion: reduce`.
 
 ## Video room
 

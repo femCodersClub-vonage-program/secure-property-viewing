@@ -1,6 +1,7 @@
 import { ShieldCheck } from 'lucide-react'
 import { Link } from 'react-router'
 import SiteNavLink from './SiteNavLink'
+import { VONAGE_STORY_PATH } from '../../vonage-story'
 
 function SiteHeader() {
   return (
@@ -21,6 +22,9 @@ function SiteHeader() {
             </li>
             <li>
               <SiteNavLink to="/#how-it-works">How it works</SiteNavLink>
+            </li>
+            <li>
+              <SiteNavLink to={VONAGE_STORY_PATH}>Built with Vonage</SiteNavLink>
             </li>
             <li>
               <SiteNavLink to="/agency/sign-in">Agency sign in</SiteNavLink>

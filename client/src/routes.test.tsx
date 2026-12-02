@@ -30,6 +30,73 @@ const signedInFetch = () =>
   )
 
 describe('routes', () => {
+  it('opens the Vonage article directly without calling the API', () => {
+    const fetchMock = vi.fn<typeof fetch>()
+    vi.stubGlobal('fetch', fetchMock)
+    renderAt('/built-with-vonage')
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Behind a safer property visit' }),
+    ).toBeInTheDocument()
+    expect(document.title).toBe('Built with Vonage · Peephole')
+    expect(fetchMock).not.toHaveBeenCalled()
+    for (const landmark of ['banner', 'contentinfo']) {
+      expect(
+        within(screen.getByRole(landmark)).getByRole('link', { name: 'Built with Vonage' }),
+      ).toHaveAttribute('aria-current', 'page')
+    }
+    const contents = within(screen.getByRole('navigation', { name: 'In this story' }))
+    for (const link of contents.getAllByRole('link')) {
+      const href = link.getAttribute('href')
+      expect(href).toMatch(/^\/built-with-vonage#.+/)
+      if (href) {
+        const destination = new URL(href, 'http://localhost')
+        expect(document.getElementById(destination.hash.slice(1))).toBeInTheDocument()
+      }
+    }
+    expect(
+      screen.getByRole('heading', { name: 'Verify: a phone you can reach' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', {
+        name: 'Silent Authentication: a check through the mobile network',
+      }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'Video: see it together, live' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'Messages: keep the next step clear' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'Voice: one question after the visit' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText(/Virtual Operator is a test environment/)).toBeInTheDocument()
+    expect(screen.getByText(/Visit reminders remain planned/)).toBeInTheDocument()
+  })
+
+  it('opens the Vonage story from the home section', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof fetch>(() => new Promise(() => {})),
+    )
+    renderAt('/')
+    // The story's section sits between How it works and the owner band
+    const headings = screen
+      .getAllByRole('heading', { level: 2 })
+      .map((heading) => heading.textContent)
+    const story = headings.indexOf('A safer visit. Four APIs working together.')
+    expect(headings.slice(story - 1, story + 2)).toEqual([
+      'Four steps, and the scam each one stops',
+      'A safer visit. Four APIs working together.',
+      'Own a property in Barcelona?',
+    ])
+    fireEvent.click(screen.getByRole('link', { name: 'Explore the integrations' }))
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Behind a safer property visit' }),
+    ).toBeInTheDocument()
+  })
+
   it('shows the home page at the root path', () => {
     vi.stubGlobal(
       'fetch',

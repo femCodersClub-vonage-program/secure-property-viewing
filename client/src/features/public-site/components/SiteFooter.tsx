@@ -2,39 +2,7 @@ import { ShieldCheck } from 'lucide-react'
 import { LIST_PROPERTY_PATH } from '../paths'
 import SiteNavLink from './SiteNavLink'
 import TeamLink from './TeamLink'
-
-const TEAM = [
-  {
-    name: 'Irina Ichim',
-    role: 'Tech lead and mentor',
-    href: 'https://www.linkedin.com/in/irina-ichim-desarrolladora/',
-  },
-  {
-    name: 'Cande Zamora',
-    role: 'Full Stack Developer',
-    href: 'https://www.linkedin.com/in/cande-zamora-125301349/',
-  },
-  {
-    name: 'Mayleth Carrascal',
-    role: 'Backend Developer',
-    href: 'https://www.linkedin.com/in/maylethcarrascal/',
-  },
-  {
-    name: 'Kat Leverton',
-    role: 'Accessibility, QA & Full Stack',
-    href: 'https://www.linkedin.com/in/kat-leverton/',
-  },
-  {
-    name: 'Viviana Andrango',
-    role: 'Full Stack Developer',
-    href: 'https://www.linkedin.com/in/viviana-andrango/',
-  },
-  {
-    name: 'Damaris Castro',
-    role: 'Full Stack Developer',
-    href: 'https://www.linkedin.com/in/damariscastro/',
-  },
-]
+import { TEAM, VONAGE_STORY_PATH } from '../../vonage-story'
 
 function SiteFooter() {
   return (
@@ -60,6 +28,9 @@ function SiteFooter() {
                 <SiteNavLink to="/#how-it-works">How it works</SiteNavLink>
               </li>
               <li>
+                <SiteNavLink to={VONAGE_STORY_PATH}>Built with Vonage</SiteNavLink>
+              </li>
+              <li>
                 <SiteNavLink to={LIST_PROPERTY_PATH}>List my property</SiteNavLink>
               </li>
               <li>
@@ -79,7 +50,7 @@ function SiteFooter() {
           <ul className="grid grid-cols-2 gap-x-4 gap-y-6 md:auto-cols-max md:grid-flow-col md:grid-cols-none md:grid-rows-2 md:justify-between xl:grid-rows-1">
             {TEAM.map((person) => (
               <li key={person.href}>
-                <TeamLink {...person} />
+                <TeamLink name={person.name} role={person.role} href={person.href} />
               </li>
             ))}
           </ul>
