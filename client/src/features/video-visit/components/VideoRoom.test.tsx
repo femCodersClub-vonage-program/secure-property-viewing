@@ -374,3 +374,49 @@ it('mirrors our own video only while the front camera is on', async () => {
   await act(async () => fireEvent.click(front))
   expect(video('You (Agency)')).not.toHaveClass('-scale-x-100')
 })
+
+// Which video is large is purely visual, so its class is the only thing there is to check
+const isFeatured = (name: string) =>
+  screen.getByRole('figure', { name }).classList.contains('order-first')
+
+it('shows the agency large and first once it joins, and keeps our own video where it is', async () => {
+  renderRoom()
+  await joined()
+  const [, ownVideo] = vi.mocked(joinVideoCall).mock.calls[0]
+
+  act(() => {
+    callEvents().onRemoteJoined({ id: 'stream-1', role: 'GUEST', muted: false })
+    callEvents().onRemoteJoined({ id: 'stream-2', role: 'AGENCY', muted: false })
+  })
+
+  expect(isFeatured('Agency')).toBe(true)
+  expect(isFeatured('You (Visitor)')).toBe(false)
+  expect(isFeatured('Guest')).toBe(false)
+  // Vonage published into this element: a new one would leave our video behind
+  expect(screen.getByRole('figure', { name: 'You (Visitor)' }).firstElementChild).toBe(ownVideo)
+})
+
+it('shows our own video large when we are the agency, once someone else joins', async () => {
+  renderRoom(() => Promise.resolve({ ...access, role: 'AGENCY' }))
+  await joined()
+  const [, ownVideo] = vi.mocked(joinVideoCall).mock.calls[0]
+  expect(isFeatured('You (Agency)')).toBe(false)
+
+  act(() => callEvents().onRemoteJoined({ id: 'stream-1', role: 'VISITOR', muted: false }))
+
+  expect(isFeatured('You (Agency)')).toBe(true)
+  expect(isFeatured('Visitor')).toBe(false)
+  expect(screen.getByRole('figure', { name: 'You (Agency)' }).firstElementChild).toBe(ownVideo)
+})
+
+it('keeps every video the same size while the agency is not in the call', async () => {
+  renderRoom()
+  await joined()
+
+  act(() => callEvents().onRemoteJoined({ id: 'stream-1', role: 'AGENCY', muted: false }))
+  act(() => callEvents().onRemoteJoined({ id: 'stream-2', role: 'GUEST', muted: false }))
+  act(() => callEvents().onRemoteLeft('stream-1'))
+
+  expect(isFeatured('You (Visitor)')).toBe(false)
+  expect(isFeatured('Guest')).toBe(false)
+})

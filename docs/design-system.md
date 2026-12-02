@@ -90,7 +90,7 @@ The base unit is `0.25rem` (4px). The scale follows Tailwind's default steps, ex
 
 | Token | Value | Use |
 | :---- | :---- | :---- |
-| `--radius-sm` | `8px` | Inputs, small badges |
+| `--radius-sm` | `8px` | Inputs, small badges, video thumbnails on a phone |
 | `--radius-md` | `14px` | Cards, buttons |
 | `--radius-lg` | `20px` | Large cards, modals |
 | `--radius-pill` | `9999px` | Chips, tags |
@@ -200,6 +200,8 @@ Two CSS utilities in `src/index.css`, with no JavaScript and no dependency, for 
 The call controls (`CallControls`) are under the videos and `sticky`: when they would be below the screen, they stay at its bottom, so the microphone, camera and hang up buttons are in reach without scrolling. They sit on a `--color-surface-page` bar as wide as the page column, padding included. The agency's "Front camera" button, shown on devices with both cameras, is `primary` while pressed and `secondary` otherwise, with `aria-pressed`, because its icon doesn't change.
 
 Below `lg`, the room uses less space around its content (`py-3` on the page and `gap-3` between the heading, the status line, the videos and the controls), so more of the videos fits on a phone. From `lg` up it is `py-8` and `gap-6`. The screen shown after the call looks the same at every width: below `lg` its own padding is `py-17` instead of `py-12`, to make up for the smaller page padding.
+
+Once the agency and at least one more person are in the call, the agency's video is the large one, because it shows the property. Its tile is upright, like the phone it films with: `aspect-4/5` and the full width on a phone, and never taller than the screen (`max-h-svh`), with the other videos under it as thumbnails, three per row, `gap-2`, with `text-sm` labels and `--radius-sm`. From `sm` up the thumbnails go back to `gap-4`, `text-base` labels and `--radius-md`. From `sm` up it is the first column of three, as tall as the two columns of thumbnails beside it (`row-span-3`), and at least `min-h-80`, or `min-h-128` from `lg` up, so it keeps its size with few people. From `lg` up the grid is at most `max-w-4xl` wide and centered. Until the agency joins, every video is the same size.
 
 A video of someone who is muted has a `MicOff` icon next to its label, in white on the dark stage, with "Muted" as its text for screen readers.
 

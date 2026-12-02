@@ -40,7 +40,8 @@ In the room:
 - [ ] Each person can mute the microphone, turn the camera off and hang up, with buttons that have an accessible name
 - [ ] The screen says so while waiting for the others, when the camera or microphone is denied (and how to allow them), while reconnecting after a dropped connection, after hanging up, and when the visit time is over
 - [ ] At `closesAt`, the client leaves the call and says the visit time is over
-- [ ] The videos form a grid: one column on a phone, two or three on a wider screen
+- [ ] Once the agency and at least one more person are in the call, the agency's video is the large one, upright like the phone it films with: on a phone it goes on top with the others as thumbnails under it, three per row, and on a wider screen it goes on the left with the others in two columns beside it. The same holds on every screen, the agency's included
+- [ ] Until then, the videos form a grid: one column on a phone, two or three on a wider screen
 - [ ] The agency enters with the rear camera of the phone when there is one, without the mirror effect on their own screen. The visitor and the guests enter with the browser's default camera
 - [ ] On a device with a front and a rear camera, the agency can switch between them during the call, with a button that has an accessible name. Its own video is mirrored only with the front camera
 - [ ] Each video shows a muted microphone icon, with a text alternative, while that person is muted
@@ -66,6 +67,8 @@ Accessibility:
 - The video call between the owner and the agency (journey B, step 6), and the owner joining a visit
 
 ## Decisions
+
+*Decided on 2026-12-02, after a test with four guests on a phone ([#131](https://github.com/femCodersClub-vonage-program/secure-property-viewing/issues/131)):* the agency's video is the large one, because it shows the property. Its tile is upright, so the video of a phone held upright fills it with Vonage's default `fitMode` (`cover`) and nothing important is cropped. If the agency turns the phone sideways, the sides of its video are cropped: for the demo, the agency films with the phone upright.
 
 *Decided on 2026-12-01, after a test visit on Railway ([#133](https://github.com/femCodersClub-vonage-program/secure-property-viewing/issues/133)):* the agency can switch cameras, to greet the visitor with the front one before showing the property, and everyone sees who is muted.
 
@@ -160,7 +163,7 @@ In code, the feature lives in a `videovisit/` package. It talks to Vonage throug
 - The page asks for its video token, then joins the session with `@vonage/client-sdk-video`: `OT.initSession(applicationId, sessionId)`, connects with the token and publishes the camera and microphone
 - The camera switch is only offered to the agency, when the browser reports a camera facing each way (`InputDeviceInfo.getCapabilities()`). It changes with `publisher.setVideoSource()`, keeping the ids of both cameras. The SDK documents no way to change `mirror` during a call, so the client flips its own tile with CSS
 - The muted icon follows `stream.hasAudio` and the session's `streamPropertyChanged` event
-- A grid of videos, each labeled from the role in its `stream.connection.data`, and a control bar with mute, camera and hang up as `<button>`s with accessible names. The state of each control is announced with `aria-pressed`
+- A grid of videos, each labeled from the role in its `stream.connection.data`. Every video stays in the same grid, and only its classes change when the agency's becomes the large one, because Vonage publishes our own video into its element: moving it to another element would leave the video behind. The large video comes first on screen with `order-first`. Under the videos, a control bar with mute, camera and hang up as `<button>`s with accessible names. The state of each control is announced with `aria-pressed`
 - A status line for waiting, permissions denied, reconnecting, hung up and time over, in a live region so the change is announced
 - On A6, the visitor link is created once, right after the booking response, and kept in memory. If the page is reloaded, it shows a "Get a new link" button that warns the previous link will stop working. "Get a link to share" creates the guest link when it is pressed, not when the page loads, so a page nobody uses creates no links. After a reload, the same button gets a new one, and the one already shared keeps working. Each link has a copy button that falls back to selecting the text when the clipboard is not available
 - The agency's "Join visit" controls in D1 and D4 are links (`<a>`) to `/agency/visits/:id/room`
