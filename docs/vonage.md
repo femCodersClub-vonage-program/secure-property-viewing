@@ -103,11 +103,11 @@ The [post-visit call](../specs/post-visit-call.md): after a video visit, the ser
 | **Video Client SDK** (`@vonage/client-sdk-video`) | Embedding the video room in the browser | `client/` |
 | **Vonage CLI** | Creating and configuring the Vonage application, its keys and test numbers from the terminal, and checking that configuration, such as webhook URLs, before an end-to-end test | Project setup and manual checks |
 | **Documentation MCP Server** | Querying Vonage documentation, SDKs and sample code from the AI assistant without leaving the editor, so answers are checked against the official source. It is read-only | AI assistants |
-| **MCP Tooling Server** | Letting an agent perform real actions on the Vonage account, such as sending messages or checking the balance | AI assistants, with restrictions |
+| **MCP Tooling Server** | Letting an agent perform real actions on the Vonage account, such as sending messages or checking the balance | Not part of the project. Optional, in each person's own AI assistant |
 
-The Server SDK, the Video Client SDK, the Vonage CLI and the Documentation MCP Server are confirmed. The MCP Tooling Server is optional, and the team will decide whether to use it once the project is set up.
+The team uses the Server SDK, the Video Client SDK, the Vonage CLI and the Documentation MCP Server. The project does not include the MCP Tooling Server: [`.mcp.json`](../.mcp.json) only has the Documentation MCP Server.
 
-The MCP Tooling Server acts on the real account: it sends messages and consumes credits. That is why it is only used with the team's test account and with explicit confirmation of every action. The decision on whether to use it is still pending.
+The MCP Tooling Server acts on the real account: it sends messages and consumes credits. Anyone who tries it adds it to her own assistant, with her own Vonage account, and confirms every action.
 
 ### Enabling the Documentation MCP Server
 
