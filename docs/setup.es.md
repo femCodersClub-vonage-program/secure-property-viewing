@@ -97,7 +97,7 @@ Abre `server/.env` y sustituye los siete valores de ejemplo:
 | `LOAD_DEMO_DATA` | `true` para cargar los datos de ejemplo al arrancar el servidor, `false` para arrancar solo con las tablas |
 | `SESSION_COOKIE_SECURE` | `false`, porque el servidor local funciona sobre `http://localhost`. Solo es `true` en Railway, donde la cookie de sesión de la agencia solo debe enviarse por HTTPS, como se decidió en el [ADR 0004](adr/0004-agency-sign-in.md). La cookie `XSRF-TOKEN` sigue el mismo valor |
 | `API_DOCS_ENABLED` | `true` para abrir la documentación de la API en Swagger UI, en `http://localhost:8080/swagger-ui.html`, con el servidor arrancado. En Railway no se pone nunca, así que allí está apagada |
-| `PHONE_HASH_SECRET` | Un valor aleatorio largo que generas tú (ver abajo). El servidor lo usa para hacer un hash de los teléfonos, así nunca se guardan tal cual |
+| `PHONE_HASH_SECRET` | Un valor aleatorio largo que generas tú (ver abajo). El servidor lo usa para hacer un hash del teléfono de cada verificación, así `phone_verification` nunca lo guarda tal cual. Las visitas y las solicitudes sí guardan el teléfono de contacto, porque lo necesitan los SMS y la llamada posterior a la visita |
 
 Para generar el secreto del hash, en PowerShell:
 
@@ -161,15 +161,15 @@ ngrok http 8080
 
 La dirección cambia cada vez que arrancas ngrok, salvo que tu cuenta tenga un dominio fijo.
 
-**La confirmación de la visita por SMS.** La [confirmación de la visita](../specs/messages.md) está apagada por defecto, mientras sus líneas sigan comentadas, como vienen en `.env.example`. Cada reserva guarda igualmente su mensaje de confirmación, pero el servidor nunca lo envía, así los servidores locales y los tests nunca mandan un SMS real. Para probarla, quita el comentario de sus líneas y rellena el grupo de Messages con tu propia aplicación de Vonage con la capacidad Messages. Una cuenta de prueba solo envía a su propio número y a los números de prueba verificados en el dashboard de Vonage, así que reserva la visita con uno de ellos:
+**Los SMS.** Los [SMS](../specs/messages.md), la confirmación de la visita y los tres mensajes a la propietaria sobre su solicitud, están apagados por defecto, mientras sus líneas sigan comentadas, como vienen en `.env.example`. Cada reserva, cada solicitud y cada decisión de la agencia guardan igualmente su mensaje, pero el servidor nunca lo envía, así los servidores locales y los tests nunca mandan un SMS real. Para probarlos, quita el comentario de sus líneas y rellena el grupo de Messages con tu propia aplicación de Vonage con la capacidad Messages. Una cuenta de prueba solo envía a su propio número y a los números de prueba verificados en el dashboard de Vonage, así que reserva la visita o envía la solicitud con uno de ellos:
 
 | Variable | Valor |
 | :---- | :---- |
-| `MESSAGES_SENDING_ENABLED` | `true` para enviar cada minuto las confirmaciones pendientes. Encendida, el servidor no arranca mientras falte una variable de Messages |
+| `MESSAGES_SENDING_ENABLED` | `true` para enviar cada minuto los mensajes pendientes. Encendida, el servidor no arranca mientras falte una variable de Messages |
 | `VONAGE_MESSAGES_FROM` | El remitente desde el que llega el SMS: un número de Vonage en E.164 sin el `+`, o un nombre de remitente |
 | `VONAGE_MESSAGES_SIGNATURE_SECRET` | El signature secret de la cuenta de Vonage dueña de tu aplicación, para comprobar los webhooks de Messages |
 
-El SMS se envía sin túnel, pero Vonage avisa de si se entregó con el webhook de estado. Para ver esos avisos en local, arranca ngrok como arriba y, en tu aplicación en el dashboard de Vonage, apunta la URL de estado de Messages a `/api/webhooks/messages/status` y la de entrada a `/api/webhooks/messages/inbound` en la dirección de ngrok. Sin ellas, el mensaje se queda como enviado. Al encender el envío, las reservas guardadas hace más de 10 minutos ya han pasado su ventana de reintento, así que pasan a `FAILED` en lugar de enviarse. Nunca apuntes la aplicación de Damaris a tu propio túnel, porque mientras tanto Railway deja de recibir sus avisos.
+El SMS se envía sin túnel, pero Vonage avisa de si se entregó con el webhook de estado. Para ver esos avisos en local, arranca ngrok como arriba y, en tu aplicación en el dashboard de Vonage, apunta la URL de estado de Messages a `/api/webhooks/messages/status` y la de entrada a `/api/webhooks/messages/inbound` en la dirección de ngrok. Sin ellas, el mensaje se queda como enviado. Al encender el envío, los mensajes guardados hace más de 10 minutos ya han pasado su ventana de reintento, así que pasan a `FAILED` en lugar de enviarse. Nunca apuntes la aplicación de Damaris a tu propio túnel, porque mientras tanto Railway deja de recibir sus avisos.
 
 **La clave privada en base64.** Cada clave privada va en una sola línea, así el mismo valor funciona en `server/.env` y en Railway. Para copiar la tuya:
 

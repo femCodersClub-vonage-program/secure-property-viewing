@@ -3,6 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-11-10
 - **Issue:** [#44](https://github.com/femCodersClub-vonage-program/secure-property-viewing/issues/44)
+- **Implemented in:** [#78](https://github.com/femCodersClub-vonage-program/secure-property-viewing/pull/78), which also removed `CorsConfig`: every call from the browser is same-origin, so the server has no CORS configuration
 
 ## Context
 

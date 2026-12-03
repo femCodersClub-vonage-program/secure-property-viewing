@@ -97,7 +97,7 @@ Open `server/.env` and replace the seven placeholders:
 | `LOAD_DEMO_DATA` | `true` to load the demo data when the server starts, `false` to start with the tables only |
 | `SESSION_COOKIE_SECURE` | `false`, because the local server runs over `http://localhost`. It is `true` only on Railway, where the agency session cookie must be sent over HTTPS only, as decided in [ADR 0004](adr/0004-agency-sign-in.md). The `XSRF-TOKEN` cookie follows the same flag |
 | `API_DOCS_ENABLED` | `true` to open the API documentation in Swagger UI at `http://localhost:8080/swagger-ui.html` while the server runs. It is never set on Railway, so the documentation stays off there |
-| `PHONE_HASH_SECRET` | A long random value you generate yourself (see below). The server uses it to hash phone numbers, so they are never stored as they are |
+| `PHONE_HASH_SECRET` | A long random value you generate yourself (see below). The server uses it to hash the phone number of each verification, so `phone_verification` never stores it as it is. Visits and listing requests do keep the contact phone, because the SMS and the post-visit call need it |
 
 To generate the hash secret, in PowerShell:
 
@@ -161,15 +161,15 @@ ngrok http 8080
 
 The address changes each time ngrok starts, unless your account has a fixed domain.
 
-**The visit confirmation by SMS.** The [visit confirmation](../specs/messages.md) is off by default, while its lines stay commented out, as they come in `.env.example`. Each booking still saves its confirmation message, but the server never sends it, so local servers and the tests never send a real SMS. To try it, uncomment its lines and fill in the Messages group with your own Vonage application with the Messages capability. A trial account sends only to its own number and to the test numbers verified in the Vonage dashboard, so book the visit with one of them:
+**The SMS messages.** The [SMS messages](../specs/messages.md), the visit confirmation and the three messages to the owner about her listing request, are off by default, while their lines stay commented out, as they come in `.env.example`. Each booking, listing request and agency decision still saves its message, but the server never sends it, so local servers and the tests never send a real SMS. To try them, uncomment their lines and fill in the Messages group with your own Vonage application with the Messages capability. A trial account sends only to its own number and to the test numbers verified in the Vonage dashboard, so book the visit or send the listing request with one of them:
 
 | Variable | Value |
 | :---- | :---- |
-| `MESSAGES_SENDING_ENABLED` | `true` to send the due confirmations every minute. With it on, the server doesn't start while a Messages variable is missing |
+| `MESSAGES_SENDING_ENABLED` | `true` to send the due messages every minute. With it on, the server doesn't start while a Messages variable is missing |
 | `VONAGE_MESSAGES_FROM` | The sender the SMS comes from: a Vonage number in E.164 without the `+`, or a sender name |
 | `VONAGE_MESSAGES_SIGNATURE_SECRET` | The signature secret of the Vonage account that owns your application, to check the Messages webhooks |
 
-The SMS is sent without a tunnel, but Vonage reports whether it was delivered through the status webhook. To see those reports locally, start ngrok as above and, in your application in the Vonage dashboard, point the Messages status URL to `/api/webhooks/messages/status` and the inbound URL to `/api/webhooks/messages/inbound` on the ngrok address. Without them, the message stays as submitted. When you turn sending on, bookings saved more than 10 minutes earlier are past their retry window, so they become `FAILED` instead of being sent. Never point Damaris's application at your own tunnel, because Railway stops getting its reports while it does.
+The SMS is sent without a tunnel, but Vonage reports whether it was delivered through the status webhook. To see those reports locally, start ngrok as above and, in your application in the Vonage dashboard, point the Messages status URL to `/api/webhooks/messages/status` and the inbound URL to `/api/webhooks/messages/inbound` on the ngrok address. Without them, the message stays as submitted. When you turn sending on, messages saved more than 10 minutes earlier are past their retry window, so they become `FAILED` instead of being sent. Never point Damaris's application at your own tunnel, because Railway stops getting its reports while it does.
 
 **The private key in base64.** Each private key goes on a single line, so the same value works in `server/.env` and on Railway. To copy yours:
 

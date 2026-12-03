@@ -1,6 +1,6 @@
 # 0002. Deployment on Railway
 
-- **Status:** Accepted
+- **Status:** Accepted, changed in part by [ADR 0004](0004-agency-sign-in.md): the `client` service proxies `/api` to the server, so `VITE_API_URL` and `CORS_ALLOWED_ORIGINS` are no longer used
 - **Date:** 2026-11-01
 - **Issue:** [#5](https://github.com/femCodersClub-vonage-program/secure-property-viewing/issues/5)
 

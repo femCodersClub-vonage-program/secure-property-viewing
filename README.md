@@ -48,13 +48,14 @@ The program lasts six weeks, so the MVP focuses on what gives the project its pu
 - One-to-one guided video visit  
 - Multi-party visit, so a second interested person or the owner can join  
 - Visit confirmation by SMS  
+- SMS to the owner when the agency receives, approves or rejects her listing request  
 - A safety call to the visitor after the visit  
 - Request management and visit calendar in the agency dashboard
 
 **Planned for later**
 
 - Video call between the owner and the agency  
-- SMS reminders and listing request updates  
+- SMS visit reminders  
 - WhatsApp Business notifications  
 - Signing or ratification by video with the property manager, and two-step verification of all parties  
 - Recording of video sessions  

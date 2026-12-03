@@ -1,6 +1,6 @@
 # Vonage integration
 
-How Peephole uses each Vonage API, and the Vonage tools we rely on during development.
+How Peephole uses each Vonage API, and the Vonage tools we rely on during development. The diagrams of each integration are in [How Peephole uses Vonage](architecture/vonage-overview.md).
 
 ## Vonage APIs
 
@@ -33,7 +33,7 @@ In `client/`, for Silent Authentication:
 
 ### Video API
 
-Every video visit uses one routed session, because the visitor can share a link with as many guests as she wants, who join her and the agent. With Adaptive Media Routing, a routed session still behaves like a direct one when only two people are in the call. The details are in the [video visit spec](../specs/video-visit.md). In `server/`:
+Every video visit uses one routed session, because the visitor can invite guests, who join her and the agent. She can create up to 4 guest links, and each one can be shared with several people. With Adaptive Media Routing, a routed session still behaves like a direct one when only two people are in the call. The details are in the [video visit spec](../specs/video-visit.md). In `server/`:
 
 - The session is created the first time someone enters the room, under a lock on the visit row, so everyone gets the same one
 - Tokens are `PUBLISHER` tokens generated on the server without calling Vonage. Their only `data` is the role, such as `role=GUEST`, and they expire when the room closes
@@ -43,7 +43,7 @@ Every video visit uses one routed session, because the visitor can share a link 
 
 In `client/`:
 
-- Only `features/video-visit/videoClient.ts` imports `@vonage/client-sdk-video`, and the tests mock that file. It joins with `initSession`, `connect` and the token, then publishes with `initPublisher`
+- Only `features/video-visit/videoClient.ts` imports `@vonage/client-sdk-video`, and the tests mock that file. It joins with `initSession`, `connect` and the token, publishes with `initPublisher` and `session.publish`, and subscribes with `session.subscribe` when each video appears on screen
 - Only the `AGENCY` role publishes with `facingMode: 'environment'`, which prefers the rear camera so the agency can show the property, and `mirror: false`, so it doesn't look reversed on the agency's own screen. The visitor and the guests keep the SDK defaults
 - The agency can switch between the front and the rear camera with `publisher.setVideoSource()`. Which camera faces which way comes from the browser's `InputDeviceInfo.getCapabilities()`
 - The muted icon on each video follows `stream.hasAudio` and the session's `streamPropertyChanged` event
@@ -68,13 +68,13 @@ OffLoad shows what worked in practice. The Vonage Documentation MCP Server is st
 
 ### Messages API
 
-Visit confirmations, reminders and request status updates, always sent from the platform's official channel, as the [messages spec](../specs/messages.md) decides. The visit confirmation by SMS (#87) is built. Reminders, request status updates and WhatsApp Business are planned for later.
+SMS notifications, always sent from the platform's official channel, as the [messages spec](../specs/messages.md) decides. Four are built: the visit confirmation (#87), and the three messages to the owner about her listing request (#128): received, approved and rejected. Visit reminders and WhatsApp Business are planned for later: the `REMINDER` type exists in the database, but nothing schedules it.
 
 In `server/`:
 
-- **Saved with the booking.** `MessageService` saves the confirmation as `SCHEDULED` in the same transaction as the booking, so there is never a booking without its message. Booking a visit never calls Vonage
-- **Sent every minute.** With `MESSAGES_SENDING_ENABLED=true`, `MessageScheduler` asks `MessageDispatcher` to send the due confirmations when the server starts and then 60 seconds after each run ends (`fixedDelay`). The dispatcher calls Vonage outside any transaction, so a slow answer never holds a database lock
-- **The text.** `MessageTexts` builds it in English, with the property's title and the visit's date and time in Madrid time. It never carries a link
+- **Saved with the change.** `MessageService` saves each message as `SCHEDULED` in the same transaction as the booking, the listing request or the agency's decision, so there is never one without its message. None of them calls Vonage
+- **Sent every minute.** With `MESSAGES_SENDING_ENABLED=true`, `MessageScheduler` asks `MessageDispatcher` to send the due messages when the server starts and then 60 seconds after each run ends (`fixedDelay`). The dispatcher calls Vonage outside any transaction, so a slow answer never holds a database lock
+- **The texts.** `MessageTexts` builds them in English, with the property's title and, for a visit, its date and time in Madrid time. The text for a decision depends on the request's status when it is sent, and a rejection never includes the agency's reason. They never carry a link
 - **The SMS.** `VonageMessageSender` sends it with the SDK's `SmsTextRequest`, to the number in E.164 without the `+`, and with the message's ID as the `client_ref`
 - **Failures.** A `429`, a `5xx` or a network error is temporary: the message stays `SCHEDULED` and is tried again for up to 10 minutes after its `scheduledAt` (`Message.RETRY_WINDOW`). Any other error is permanent, and the message becomes `FAILED`
 - **Status webhook:** `POST /api/webhooks/messages/status`, with a JWT signed with the signature secret of the Vonage account that owns the application. As with Verify, the server checks the signature and, when the token carries a `payload_hash`, that the body matches it. `submitted` and `delivered` move the message forward and `rejected` makes it `FAILED`. `undeliverable` sends it back to `SCHEDULED` while the 10 minutes last, or to `FAILED` after them. `DELIVERED` and `FAILED` are final. Other statuses, such as `read`, are ignored. Once a `message_uuid` is saved, a status with a different one is ignored too. The webhook answers `200` even for an unknown message, and `500` when the status can't be saved, so Vonage tries again

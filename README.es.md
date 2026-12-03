@@ -48,13 +48,14 @@ El programa dura seis semanas, así que el MVP se centra en lo que da sentido al
 - Visita guiada por vídeo one-to-one  
 - Visita multiparte, para que pueda sumarse una segunda persona interesada o la propietaria  
 - Confirmación de la visita por SMS  
+- SMS a la propietaria cuando la agencia recibe, aprueba o rechaza su solicitud  
 - Una llamada de seguridad a la persona visitante después de la visita  
 - Gestión de solicitudes y calendario de visitas en el panel de la agencia
 
 **Queda como evolución**
 
 - Videollamada entre la propietaria y la agencia  
-- Recordatorios por SMS y avisos sobre las solicitudes  
+- Recordatorios de la visita por SMS  
 - Notificaciones por WhatsApp Business  
 - Firma o ratificación por vídeo con la gestora y verificación en dos pasos de todas las partes  
 - Grabación de las sesiones de vídeo  
